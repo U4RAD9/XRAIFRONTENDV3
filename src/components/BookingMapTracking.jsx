@@ -42,8 +42,12 @@ const BookingMapTracking = ({ bookingId, onClose }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [lastUpdated, setLastUpdated] = useState(null);
+  const [isCompleted, setIsCompleted] = useState(false);
+  const [bookingStatus, setBookingStatus] = useState('');
 
   useEffect(() => {
+    let intervalId = null;
+
     const fetchTrackingData = async () => {
       try {
         const response = await axiosInstance.get(`${ENDPOINTS.TRACKING}?booking_id=${bookingId}`);
@@ -52,6 +56,21 @@ const BookingMapTracking = ({ bookingId, onClose }) => {
           setTrackingPoints(markers);
           if (markers.length > 0) {
             setLastUpdated(new Date().toLocaleTimeString());
+          }
+
+          const completed = Boolean(
+            response.data.is_completed || 
+            (response.data.status && String(response.data.status).toLowerCase() === 'completed')
+          );
+          setIsCompleted(completed);
+          if (response.data.status) {
+            setBookingStatus(response.data.status);
+          }
+
+          // If case is completed, STOP polling! That chapter is closed.
+          if (completed && intervalId) {
+            clearInterval(intervalId);
+            intervalId = null;
           }
         } else {
           setError(response.data.Message || 'Failed to fetch tracking data');
@@ -68,9 +87,11 @@ const BookingMapTracking = ({ bookingId, onClose }) => {
     fetchTrackingData();
 
     // Set up polling every 10 seconds for real-time live location
-    const intervalId = setInterval(fetchTrackingData, 10000);
+    intervalId = setInterval(fetchTrackingData, 10000);
 
-    return () => clearInterval(intervalId);
+    return () => {
+      if (intervalId) clearInterval(intervalId);
+    };
   }, [bookingId]);
 
   // Filter coordinates: smooth out duplicate stationary points and initial coarse jumps
@@ -116,13 +137,18 @@ const BookingMapTracking = ({ bookingId, onClose }) => {
         {/* Header */}
         <div className="flex justify-between items-center p-4 border-b">
           <div className="flex items-center gap-3">
-            <h2 className="text-lg md:text-xl font-bold text-gray-800">Technician Live Tracking: #{bookingId}</h2>
-            {trackingPoints.length > 0 && (
+            <h2 className="text-lg md:text-xl font-bold text-gray-800">Technician Tracking: #{bookingId}</h2>
+            {isCompleted ? (
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-gray-100 text-gray-800 border border-gray-300 shadow-xs">
+                <i className="fas fa-check-circle text-emerald-600"></i>
+                Tracking Stopped &bull; Case Completed
+              </span>
+            ) : trackingPoints.length > 0 ? (
               <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
                 Live GPS Active
               </span>
-            )}
+            ) : null}
           </div>
           <button 
             onClick={onClose}
@@ -184,23 +210,39 @@ const BookingMapTracking = ({ bookingId, onClose }) => {
                   </Marker>
                 )}
 
-                {/* Current live location (always on the latest position) */}
+                {/* Current live location or Final Stop */}
                 <Marker position={positions[positions.length - 1]} icon={liveIcon}>
                   <Popup>
-                    <div className="font-bold text-[#008ba3]">📍 Current Live Location</div>
-                    <div className="text-xs text-gray-600 font-semibold mt-0.5">
-                      Updated: {new Date(trackingPoints[trackingPoints.length - 1].timestamp).toLocaleTimeString()}
+                    <div className="font-bold text-[#008ba3]">
+                      {isCompleted ? '🏁 Final Stop (Case Completed)' : '📍 Current Live Location'}
                     </div>
+                    <div className="text-xs text-gray-600 font-semibold mt-0.5">
+                      {isCompleted ? 'Completed at: ' : 'Updated: '}
+                      {new Date(trackingPoints[trackingPoints.length - 1].timestamp).toLocaleTimeString()}
+                    </div>
+                    {isCompleted && (
+                      <div className="text-xs text-emerald-700 font-bold mt-1 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                        Tracking stopped & locked
+                      </div>
+                    )}
                   </Popup>
                 </Marker>
               </MapContainer>
 
-              {/* Real-time sync badge */}
-              <div className="absolute bottom-3 left-3 z-[1000] bg-white/95 backdrop-blur-xs px-3 py-1.5 rounded-md shadow-md text-xs text-gray-700 border border-gray-200 flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                <span>Auto-refreshing live every 10s</span>
-                {lastUpdated && <span className="text-gray-400">| Last sync: {lastUpdated}</span>}
-              </div>
+              {/* Status / Sync badge */}
+              {isCompleted ? (
+                <div className="absolute bottom-3 left-3 z-[1000] bg-gray-900/90 text-white px-3 py-1.5 rounded-md shadow-md text-xs flex items-center gap-2 border border-gray-700">
+                  <i className="fas fa-flag-checkered text-emerald-400"></i>
+                  <span>Tracking Stopped &bull; Final Traveled Route (Locked)</span>
+                  {lastUpdated && <span className="text-gray-400">| Finished: {lastUpdated}</span>}
+                </div>
+              ) : (
+                <div className="absolute bottom-3 left-3 z-[1000] bg-white/95 backdrop-blur-xs px-3 py-1.5 rounded-md shadow-md text-xs text-gray-700 border border-gray-200 flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                  <span>Auto-refreshing live every 10s</span>
+                  {lastUpdated && <span className="text-gray-400">| Last sync: {lastUpdated}</span>}
+                </div>
+              )}
             </div>
           )}
         </div>

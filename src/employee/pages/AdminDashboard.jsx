@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import axiosInstance from '../../api/axiosInstance';
 import { ENDPOINTS } from '../../api/endpoints';
 import Pagination from '../../components/Pagination';
+import BookingMapTracking from '../../components/BookingMapTracking';
 
 function AdminDashboard() {
   const [bookings, setBookings] = useState([]);
@@ -22,6 +23,13 @@ function AdminDashboard() {
   const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [selectedBookingDetails, setSelectedBookingDetails] = useState(null);
   const [loadingDetails, setLoadingDetails] = useState(false);
+  const [showTrackingModal, setShowTrackingModal] = useState(false);
+  const [trackingBookingId, setTrackingBookingId] = useState(null);
+
+  const handleTrack = (bookingId) => {
+    setTrackingBookingId(bookingId);
+    setShowTrackingModal(true);
+  };
   
   // Date state initialized to empty to show all-time stats by default
   const [fromDate, setFromDate] = useState('');
@@ -248,6 +256,13 @@ function AdminDashboard() {
                         >
                           Details
                         </button>
+                        <button 
+                          onClick={() => handleTrack(booking.id)}
+                          className="text-blue-600 hover:text-blue-900 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded text-sm font-semibold transition-colors cursor-pointer flex items-center gap-1"
+                          title="View Live Route"
+                        >
+                          <i className="fas fa-route"></i> Track
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -267,6 +282,14 @@ function AdminDashboard() {
           </div>
         )}
       </div>
+
+      {/* Tracking Modal */}
+      {showTrackingModal && trackingBookingId && (
+        <BookingMapTracking 
+          bookingId={trackingBookingId} 
+          onClose={() => setShowTrackingModal(false)} 
+        />
+      )}
 
       {/* Details Modal */}
       {showDetailsModal && (

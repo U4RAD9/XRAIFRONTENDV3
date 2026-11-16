@@ -58,15 +58,21 @@ function TechnicianBookingCard({ booking, onUpdateTestStatus, onViewFiles, onUpd
           {booking.files > 0 ? `${booking.files} Files` : 'Add Files'}
         </button>
 
-        <button 
-          onClick={onToggleTrack}
-          className={`flex items-center justify-center gap-1.5 py-1.5 px-2 border rounded font-semibold text-xs transition-colors cursor-pointer ${
-            isActiveTracking ? 'bg-green-50 text-green-700 border-green-200' : 'bg-white border-gray-200 text-blue-600 hover:bg-blue-50'
-          }`}
-        >
-          <i className={`fas ${isActiveTracking ? 'fa-spinner fa-spin' : 'fa-map-marker-alt'}`}></i> 
-          {isActiveTracking ? 'Tracking Active' : 'Start Tracking'}
-        </button>
+        {booking.status !== 'Completed' ? (
+          <button 
+            onClick={() => onToggleTrack(booking)}
+            className={`flex items-center justify-center gap-1.5 py-1.5 px-2 border rounded font-semibold text-xs transition-colors cursor-pointer ${
+              isActiveTracking ? 'bg-green-50 text-green-700 border-green-200' : 'bg-white border-gray-200 text-blue-600 hover:bg-blue-50'
+            }`}
+          >
+            <i className={`fas ${isActiveTracking ? 'fa-spinner fa-spin' : 'fa-map-marker-alt'}`}></i> 
+            {isActiveTracking ? 'Tracking Active' : 'Start Tracking'}
+          </button>
+        ) : (
+          <div className="flex items-center justify-center gap-1 py-1.5 px-2 bg-gray-100 text-gray-400 rounded text-xs font-semibold">
+            <i className="fas fa-check"></i> Completed
+          </div>
+        )}
 
         <button 
           onClick={() => navigate(`/technician/edit-booking/${booking.id}`)}

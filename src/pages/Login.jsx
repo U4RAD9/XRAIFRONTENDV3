@@ -170,7 +170,17 @@ function Login() {
         sessionStorage.setItem('Gender', res.data.Gender || '');
         sessionStorage.setItem('MobileNumber', res.data.MobileNumber || res.data.UserName || '');
 
+        // Persist token and UserID for APK stability when logging in via OTP
+        const isNative = typeof window !== 'undefined' && Boolean(window.Capacitor?.isNativePlatform?.());
         const uType = (res.data.UserType || '').toLowerCase();
+        if (isNative && uType === 'technician') {
+          localStorage.setItem('Token', res.data.Token);
+          localStorage.setItem('UserName', res.data.UserName);
+          localStorage.setItem('FullName', res.data.FullName || '');
+          localStorage.setItem('UserType', res.data.UserType);
+          localStorage.setItem('UserID', String(res.data.UserID || ''));
+        }
+
         if (uType === "admin") {
           navigate('/admin/dashboard', { replace: true });
         } else if (uType === "superadmin") {

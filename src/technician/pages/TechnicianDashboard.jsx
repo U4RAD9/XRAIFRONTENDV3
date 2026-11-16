@@ -55,7 +55,13 @@ function TechnicianDashboard() {
 
   const [selectedBookingPrescription, setSelectedBookingPrescription] = useState(null);
 
-  const [activeTrackingBookingId, setActiveTrackingBookingId] = useState(null);
+  const [activeTrackingBookingId, setActiveTrackingBookingId] = useState(() => {
+    try {
+      return localStorage.getItem('activeTrackingBookingId') || null;
+    } catch (e) {
+      return null;
+    }
+  });
 
   // Background geolocation tracking (Native Android Foreground GPS Service on APK, fallback to web on desktop)
   useEffect(() => {
@@ -116,26 +122,62 @@ function TechnicianDashboard() {
     };
   }, [activeTrackingBookingId]);
 
-    const handleToggleTrack = (bookingId) => {
+  const handleToggleTrack = (booking) => {
     const isNative = isNativePlatform();
+    const bookingId = typeof booking === 'object' ? booking.id : booking;
+    const bookingStatus = typeof booking === 'object' ? booking.status : null;
+    const strBookingId = String(bookingId);
 
-    if (activeTrackingBookingId === bookingId) {
+    // If case is already completed, do NOT allow starting tracking
+    if ((bookingStatus === 'Completed' || bookingStatus === 'completed') && String(activeTrackingBookingId) !== strBookingId) {
+      alert("This case is already marked as Completed. Location tracking cannot be started for completed cases.");
+      return;
+    }
+
+    if (String(activeTrackingBookingId) === strBookingId) {
       if (isNative) {
         getNativeTracking()?.stopTracking()?.catch((err) => console.error('Error stopping native tracking:', err));
       }
       setActiveTrackingBookingId(null);
+      localStorage.removeItem('activeTrackingBookingId');
+      sessionStorage.removeItem('activeTrackingBookingId');
+      alert("Live GPS tracking stopped.");
     } else {
       if (isNative) {
         const token = sessionStorage.getItem('Token') || localStorage.getItem('Token');
         const userId = sessionStorage.getItem('UserID') || localStorage.getItem('UserID');
         getNativeTracking()?.startTracking({
-          bookingId: String(bookingId),
+          bookingId: strBookingId,
           userId: String(userId || ''),
           token: String(token || '')
         }).catch((err) => console.error('Error starting native tracking:', err));
       }
-      setActiveTrackingBookingId(bookingId);
-      alert("Live GPS tracking started! Tracking will stay alive in the background even with screen locked or app minimized.");
+
+      // Immediate seed location push via webview geolocation & axiosInstance as instant feedback
+      if (typeof navigator !== 'undefined' && navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          async (pos) => {
+            try {
+              const uId = sessionStorage.getItem('UserID') || localStorage.getItem('UserID');
+              await axiosInstance.post(ENDPOINTS.TRACKING, {
+                latitude: pos.coords.latitude,
+                longitude: pos.coords.longitude,
+                slot_booking: strBookingId,
+                timestamp: new Date().toISOString(),
+                user: uId || undefined
+              });
+            } catch (e) {
+              console.warn('Initial position push notice:', e);
+            }
+          },
+          (err) => console.warn('Immediate location notice:', err),
+          { enableHighAccuracy: true, timeout: 8000 }
+        );
+      }
+
+      setActiveTrackingBookingId(strBookingId);
+      localStorage.setItem('activeTrackingBookingId', strBookingId);
+      alert("Live GPS tracking started! Tracking will automatically stop when you click 'Mark as Completed'.");
     }
   };
 
@@ -255,12 +297,17 @@ function TechnicianDashboard() {
 
         alert('Test status updated to Completed!');
 
-        if (activeTrackingBookingId === id) {
+        // Guaranteed stop tracking when technician clicks "Mark as Completed"!
+        const strId = String(id);
+        const isCurrentTracked = !activeTrackingBookingId || String(activeTrackingBookingId) === strId;
+        if (isCurrentTracked) {
           const isNative = isNativePlatform();
           if (isNative) {
             getNativeTracking()?.stopTracking()?.catch(() => {});
           }
           setActiveTrackingBookingId(null);
+          localStorage.removeItem('activeTrackingBookingId');
+          sessionStorage.removeItem('activeTrackingBookingId');
         }
 
         fetchTechnicianData();
@@ -324,8 +371,23 @@ function TechnicianDashboard() {
       });
 
       if (response.data.Success) {
+        const loadedBookings = response.data.result.Bookings || [];
+        setBookings(loadedBookings);
 
-        setBookings(response.data.result.Bookings || []);
+        // Auto-stop tracking if the currently tracked booking is already Completed in the database
+        const savedTrackId = localStorage.getItem('activeTrackingBookingId') || activeTrackingBookingId;
+        if (savedTrackId) {
+          const trackedBooking = loadedBookings.find(b => String(b.id) === String(savedTrackId));
+          if (trackedBooking && (trackedBooking.status === 'Completed' || trackedBooking.status === 'completed')) {
+            const isNative = isNativePlatform();
+            if (isNative) {
+              getNativeTracking()?.stopTracking()?.catch(() => {});
+            }
+            setActiveTrackingBookingId(null);
+            localStorage.removeItem('activeTrackingBookingId');
+            sessionStorage.removeItem('activeTrackingBookingId');
+          }
+        }
 
         setStats({
 
@@ -652,25 +714,21 @@ function TechnicianDashboard() {
                     </td>
 
                     <td className="py-4 px-6">
-
-                      <button
-
-                        onClick={() => handleToggleTrack(booking.id)}
-
-                        className={`px-3 py-1.5 rounded font-bold text-xs transition-colors flex items-center gap-1 border ${
-
-                          activeTrackingBookingId === booking.id ? 'bg-green-50 text-green-700 border-green-200' : 'bg-blue-50 text-blue-600 border-transparent hover:bg-blue-100'
-
-                        }`}
-
-                      >
-
-                        <i className={`fas ${activeTrackingBookingId === booking.id ? 'fa-spinner fa-spin' : 'fa-map-marker-alt'}`}></i>
-
-                        {activeTrackingBookingId === booking.id ? 'Tracking Active' : 'Start Tracking'}
-
-                      </button>
-
+                      {booking.status !== 'Completed' ? (
+                        <button
+                          onClick={() => handleToggleTrack(booking)}
+                          className={`px-3 py-1.5 rounded font-bold text-xs transition-colors flex items-center gap-1 border ${
+                            String(activeTrackingBookingId) === String(booking.id) ? 'bg-green-50 text-green-700 border-green-200' : 'bg-blue-50 text-blue-600 border-transparent hover:bg-blue-100'
+                          }`}
+                        >
+                          <i className={`fas ${String(activeTrackingBookingId) === String(booking.id) ? 'fa-spinner fa-spin' : 'fa-map-marker-alt'}`}></i>
+                          {String(activeTrackingBookingId) === String(booking.id) ? 'Tracking Active' : 'Start Tracking'}
+                        </button>
+                      ) : (
+                        <span className="text-gray-400 text-xs font-semibold flex items-center gap-1">
+                          <i className="fas fa-check"></i> Completed
+                        </span>
+                      )}
                     </td>
 
                     <td className="py-4 px-6">
@@ -765,9 +823,9 @@ function TechnicianDashboard() {
 
               onUpdatePaymentStatus={handleUpdatePaymentStatus}
 
-              onToggleTrack={() => handleToggleTrack(booking.id)}
+              onToggleTrack={() => handleToggleTrack(booking)}
 
-              isActiveTracking={activeTrackingBookingId === booking.id}
+              isActiveTracking={String(activeTrackingBookingId) === String(booking.id)}
 
             />
 

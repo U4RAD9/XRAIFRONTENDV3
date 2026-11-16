@@ -37,9 +37,13 @@ function TechnicianLayout() {
             </h1>
             <button
               onClick={() => {
+                try {
+                  window.Capacitor?.Plugins?.NativeTracking?.stopTracking?.();
+                } catch (e) {}
                 sessionStorage.clear();
                 localStorage.removeItem('Token');
                 localStorage.removeItem('UserType');
+                localStorage.removeItem('activeTrackingBookingId');
                 window.location.href = '/login';
               }}
               className="text-gray-600 hover:text-gray-900 font-medium flex items-center gap-2 cursor-pointer"

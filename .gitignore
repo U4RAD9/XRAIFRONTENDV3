@@ -22,3 +22,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Android Native & APK Builds (Never push to web production)
+android/
+capacitor.config.json
+*.apk
+deleted_images.txt
