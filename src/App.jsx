@@ -2,6 +2,7 @@ import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import axios from 'axios';
 import Layout from './components/Layout';
+import ScrollToTop from './components/ScrollToTop';
 import SessionTimeoutHandler from './components/SessionTimeoutHandler';
 import AdminLayout from './employee/components/AdminLayout';
 import Home from './pages/Home';
@@ -29,6 +30,7 @@ import Partners from './pages/Partners';
 import MediaAndGallery from './pages/MediaAndGallery';
 import TermsAndConditions from './pages/TermsAndConditions';
 import PrivacyPolicy from './pages/PrivacyPolicy';
+import TechnicianOnboarding from './pages/TechnicianOnboarding';
 import AdminLocations from './employee/pages/AdminLocations';
 import AdminServiceGroups from './employee/pages/AdminServiceGroups';
 import AdminServices from './employee/pages/AdminServices';
@@ -37,6 +39,8 @@ import AdminOffersMaster from './employee/pages/AdminOffersMaster';
 import AdminSlotMaster from './employee/pages/AdminSlotMaster';
 import AdminBookings from './employee/pages/AdminBookings';
 import AdminTechnicianSummaryReport from './employee/pages/AdminTechnicianSummaryReport';
+import TechnicianAdminLayout from './technicianAdmin/components/TechnicianAdminLayout';
+import TechnicianAdminDashboard from './technicianAdmin/pages/TechnicianAdminDashboard';
 import AdminEditBooking from './employee/pages/AdminEditBooking';
 import AdminMakeBooking from './employee/pages/AdminMakeBooking';
 import AdminBookingReport from './employee/pages/AdminBookingReport';
@@ -78,6 +82,7 @@ function App() {
   return (
     <HelmetProvider>
       <Router>
+        <ScrollToTop />
         <SessionTimeoutHandler />
         <Routes>
           <Route path="/" element={<Layout />}>
@@ -91,6 +96,8 @@ function App() {
             <Route path="media-and-gallery" element={<MediaAndGallery />} />
             <Route path="terms-and-conditions" element={<TermsAndConditions />} />
             <Route path="privacy-policy" element={<PrivacyPolicy />} />
+            <Route path="technician-onboarding" element={<TechnicianOnboarding />} />
+            <Route path="join-as-technician" element={<TechnicianOnboarding />} />
             <Route path="login" element={<Login />} />
             <Route path="register" element={<Registration />} />
           </Route>
@@ -161,6 +168,13 @@ function App() {
             <Route index element={<ConsultantAdminEvaluations />} />
             <Route path="evaluations" element={<ConsultantAdminEvaluations />} />
             <Route path="doctors" element={<ConsultantAdminManageDoctors />} />
+          </Route>
+
+          {/* Dedicated Technician Admin Portal (Strictly Isolated from Operations Admin) */}
+          <Route path="/technician-admin" element={<TechnicianAdminLayout />}>
+            <Route index element={<TechnicianAdminDashboard />} />
+            <Route path="dashboard" element={<TechnicianAdminDashboard />} />
+            <Route path="applications" element={<TechnicianAdminDashboard />} />
           </Route>
 
           {/* Consultant Clinical Evaluation Portal */}

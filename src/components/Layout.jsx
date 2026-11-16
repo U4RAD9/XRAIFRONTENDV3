@@ -7,11 +7,13 @@ function Layout() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    const userType = sessionStorage.getItem('UserType');
-    if (userType === 'Admin') {
+    const role = (sessionStorage.getItem('UserType') || '').toLowerCase();
+    if (role === 'admin') {
       navigate('/admin/dashboard', { replace: true });
-    } else if (userType === 'Patient') {
+    } else if (role === 'patient') {
       navigate('/patient/dashboard', { replace: true });
+    } else if (role === 'technician admin' || role === 'technicianadmin' || role === 'technician_admin') {
+      navigate('/technician-admin/dashboard', { replace: true });
     }
   }, [navigate]);
 

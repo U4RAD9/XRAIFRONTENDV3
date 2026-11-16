@@ -62,6 +62,7 @@ function Footer() {
               <li><Link to="/terms-and-conditions" onClick={scrollToTop} className="hover:text-[#91D537] flex items-center"><i className="fa-solid fa-angle-right mr-2 text-[#91D537]"></i> Terms And Condition</Link></li>
               <li><Link to="/pricing" onClick={scrollToTop} className="hover:text-[#91D537] flex items-center"><i className="fa-solid fa-angle-right mr-2 text-[#91D537]"></i> Pricing</Link></li>
               <li><a href="https://docs.google.com/forms/d/14NQeWLvMBjttijecvVkCggIKkenoZ0lzrOsFPq1bLXM/edit?ts=60c716a9" className="hover:text-[#91D537] flex items-center" target="_blank" rel="noreferrer"><i className="fa-solid fa-angle-right mr-2 text-[#91D537]"></i> Join Us</a></li>
+              <li><Link to="/technician-onboarding" onClick={scrollToTop} className="hover:text-[#91D537] flex items-center text-[#91D537] font-bold"><i className="fa-solid fa-user-doctor mr-2 text-[#91D537]"></i> Join as Technician</Link></li>
               <li><Link to="/privacy-policy" onClick={scrollToTop} className="hover:text-[#91D537] flex items-center"><i className="fa-solid fa-shield-alt mr-2 text-[#91D537]"></i> Privacy And Policy</Link></li>
             </ul>
           </div>

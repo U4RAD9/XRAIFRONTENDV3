@@ -64,4 +64,8 @@ export const ENDPOINTS = {
     CONSULTANT_SUBMISSION_DETAIL: (id) => `/consultant/submissions/${id}/`,
     CONSULTANT_SUBMISSION_DOWNLOAD: (id) => `/consultant/submissions/${id}/download/`,
     CONSULTANT_SUBMISSIONS_EXPORT_CSV: '/consultant/submissions/export-csv/',
+
+    // Technician Onboarding
+    TECHNICIAN_ONBOARDING_SUBMIT: '/technician-onboarding/submit',
+    TECHNICIAN_ONBOARDING_ADMIN: '/technician-onboarding/admin',
 };
