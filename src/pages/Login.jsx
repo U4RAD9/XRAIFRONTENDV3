@@ -275,7 +275,8 @@ function Login() {
     try {
       const res = await axiosInstance.post(ENDPOINTS.UPDATE_PASSWORD, {
         mobile: formData.MobileNumber,
-        new_password: resetData.newPassword
+        new_password: resetData.newPassword,
+        otp: otp
       });
       if (res.data.Success) {
         alert("Password updated successfully.");
