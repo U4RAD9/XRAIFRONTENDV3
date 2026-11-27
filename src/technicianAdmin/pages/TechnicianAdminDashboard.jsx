@@ -937,21 +937,27 @@ export default function TechnicianAdminDashboard() {
                               <span>{app.dob || 'DOB N/A'}</span>
                             </div>
                             <div className="flex items-center gap-2 mt-1 text-[11px]">
-                              <a
-                                href={`tel:${app.mobile_number}`}
-                                className="text-cyan-700 font-bold hover:underline flex items-center gap-1"
-                              >
-                                <i className="fas fa-phone-alt text-[9px]"></i> {app.mobile_number}
-                              </a>
-                              <a
-                                href={`https://wa.me/91${app.mobile_number.replace(/\D/g, '')}`}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="text-emerald-600 font-bold hover:underline flex items-center gap-0.5"
-                                title="Open WhatsApp"
-                              >
-                                <i className="fab fa-whatsapp text-[11px]"></i>
-                              </a>
+                              {app.mobile_number ? (
+                                <>
+                                  <a
+                                    href={`tel:${app.mobile_number}`}
+                                    className="text-cyan-700 font-bold hover:underline flex items-center gap-1"
+                                  >
+                                    <i className="fas fa-phone-alt text-[9px]"></i> {app.mobile_number}
+                                  </a>
+                                  <a
+                                    href={`https://wa.me/91${(app.mobile_number || '').replace(/\D/g, '')}`}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="text-emerald-600 font-bold hover:underline flex items-center gap-0.5"
+                                    title="Open WhatsApp"
+                                  >
+                                    <i className="fab fa-whatsapp text-[11px]"></i>
+                                  </a>
+                                </>
+                              ) : (
+                                <span className="text-gray-400 italic">No phone provided</span>
+                              )}
                             </div>
                           </div>
                         </div>

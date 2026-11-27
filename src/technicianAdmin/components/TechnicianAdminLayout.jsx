@@ -6,6 +6,7 @@ function TechnicianAdminLayout() {
   const [fullName, setFullName] = useState('');
   const [userType, setUserType] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [isAuthorized, setIsAuthorized] = useState(false);
 
   useEffect(() => {
     const token = sessionStorage.getItem('Token');
@@ -27,6 +28,7 @@ function TechnicianAdminLayout() {
 
     setFullName(sessionStorage.getItem('FullName') || sessionStorage.getItem('UserName') || 'Technician Admin');
     setUserType(sessionStorage.getItem('UserType') || 'Technician Admin');
+    setIsAuthorized(true);
   }, [navigate]);
 
   const handleLogout = () => {
@@ -44,6 +46,17 @@ function TechnicianAdminLayout() {
       description: 'Review applicants, manage agreed rates & dispatch approval emails'
     }
   ];
+
+  if (!isAuthorized) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#f8fafc]">
+        <div className="flex flex-col items-center gap-3">
+          <div className="w-10 h-10 border-3 border-cyan-500 border-t-transparent rounded-full animate-spin"></div>
+          <span className="text-xs font-bold text-slate-500">Verifying Technician Admin access...</span>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-[#f8fafc] text-[#0f172a] font-sans antialiased">
