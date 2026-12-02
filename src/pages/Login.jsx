@@ -250,13 +250,14 @@ function Login() {
         otp: otp
       });
 
-      if (verifyRes.data === true) {
+      if (verifyRes.data === true || verifyRes.data?.Success === true || verifyRes.data?.StatusCode === true) {
         setResetStep(2);
       } else {
-        alert("Invalid OTP. Please retry with valid OTP.");
+        alert(verifyRes.data?.Message || "Invalid OTP. Please retry with valid OTP.");
       }
     } catch (err) {
-      alert("Error during verification.");
+      const msg = err?.response?.data?.Message || "Invalid or expired OTP. Please retry.";
+      alert(msg);
     } finally {
       setOtpLoading(false);
     }

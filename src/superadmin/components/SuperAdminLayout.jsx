@@ -1,33 +1,27 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Outlet, useNavigate, Link } from 'react-router-dom';
 import SuperAdminSidebar from './SuperAdminSidebar';
+import { useVerifiedRole, clearAuthSession } from '../../hooks/useVerifiedRole';
 
 function SuperAdminLayout() {
   const navigate = useNavigate();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const fullName = sessionStorage.getItem('FullName') || 'Super Admin';
-  const userType = sessionStorage.getItem('UserType') || 'SuperAdmin';
-
-  useEffect(() => {
-    const token = sessionStorage.getItem('Token');
-    const role = sessionStorage.getItem('UserType');
-    // Strictly allow only SuperAdmin
-    if (!token || (role !== 'SuperAdmin' && role !== 'Superadmin')) {
-      navigate('/login', { replace: true });
-    }
-  }, [navigate]);
+  const { isAuthorized, userMeta } = useVerifiedRole(['superadmin']);
+  const fullName = userMeta.fullName || 'Super Admin';
+  const userType = userMeta.userType || 'SuperAdmin';
 
   const handleLogout = () => {
-    sessionStorage.removeItem('Token');
-    sessionStorage.removeItem('UserName');
-    sessionStorage.removeItem('FullName');
-    sessionStorage.removeItem('UserType');
-    sessionStorage.removeItem('UserID');
-    sessionStorage.removeItem('Age');
-    sessionStorage.removeItem('Gender');
-    sessionStorage.removeItem('MobileNumber');
+    clearAuthSession();
     navigate('/login', { replace: true });
   };
+
+  if (!isAuthorized) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+        <div className="w-9 h-9 border-4 border-cyan-500 border-t-transparent rounded-full animate-spin"></div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-screen bg-slate-50 font-sans text-slate-800 antialiased">

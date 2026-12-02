@@ -1,31 +1,17 @@
-import React, { useEffect } from 'react';
-import { Outlet, useNavigate } from 'react-router-dom';
+import React from 'react';
+import { Outlet } from 'react-router-dom';
+import { useVerifiedRole, clearAuthSession } from '../../hooks/useVerifiedRole';
 
 function TechnicianLayout() {
-  const navigate = useNavigate();
+  const { isAuthorized, userMeta } = useVerifiedRole(['technician'], { restoreNativeTechnician: true });
 
-  useEffect(() => {
-    const isNative = typeof window !== 'undefined' && Boolean(window.Capacitor?.isNativePlatform?.());
-    // In native Android APK only, restore from localStorage if process was killed in background
-    if (isNative && !sessionStorage.getItem('Token')) {
-      const savedToken = localStorage.getItem('Token');
-      const savedType = (localStorage.getItem('UserType') || '').toLowerCase();
-      if (savedToken && savedType === 'technician') {
-        sessionStorage.setItem('Token', savedToken);
-        sessionStorage.setItem('UserID', localStorage.getItem('UserID') || '');
-        sessionStorage.setItem('UserName', localStorage.getItem('UserName') || '');
-        sessionStorage.setItem('FullName', localStorage.getItem('FullName') || '');
-        sessionStorage.setItem('UserType', 'technician');
-      }
-    }
-
-    const token = sessionStorage.getItem('Token');
-    const userType = (sessionStorage.getItem('UserType') || '').toLowerCase();
-    if (!token || userType !== 'technician') {
-      sessionStorage.clear();
-      navigate('/login', { replace: true });
-    }
-  }, [navigate]);
+  if (!isAuthorized) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <div className="w-9 h-9 border-4 border-[#00acc1] border-t-transparent rounded-full animate-spin"></div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
@@ -33,16 +19,14 @@ function TechnicianLayout() {
         <div className="px-8">
           <div className="flex justify-between items-center h-16">
             <h1 className="text-xl font-bold text-[#233560]">
-              Welcome {sessionStorage.getItem('FullName') || sessionStorage.getItem('UserName')}
+              Welcome {userMeta.fullName || userMeta.userName}
             </h1>
             <button
               onClick={() => {
                 try {
                   window.Capacitor?.Plugins?.NativeTracking?.stopTracking?.();
                 } catch (e) {}
-                sessionStorage.clear();
-                localStorage.removeItem('Token');
-                localStorage.removeItem('UserType');
+                clearAuthSession();
                 localStorage.removeItem('activeTrackingBookingId');
                 window.location.href = '/login';
               }}

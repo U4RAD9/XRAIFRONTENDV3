@@ -1,29 +1,26 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Outlet, useNavigate } from 'react-router-dom';
 import PatientSidebar from './PatientSidebar';
+import { useVerifiedRole, clearAuthSession } from '../../hooks/useVerifiedRole';
 
 function PatientLayout() {
   const navigate = useNavigate();
-  const [userName, setUserName] = useState('');
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-
-  useEffect(() => {
-    const userType = sessionStorage.getItem('UserType');
-    if (userType !== 'Patient') {
-      navigate('/login', { replace: true });
-      return;
-    }
-    const storedName = sessionStorage.getItem('FullName') || sessionStorage.getItem('UserName') || 'Patient';
-    setUserName(storedName);
-  }, [navigate]);
+  const { isAuthorized, userMeta } = useVerifiedRole(['patient']);
+  const userName = userMeta.fullName || userMeta.userName || 'Patient';
 
   const handleLogout = () => {
-    sessionStorage.removeItem('UserName');
-    sessionStorage.removeItem('FullName');
-    sessionStorage.removeItem('UserType');
-    sessionStorage.removeItem('UserID');
+    clearAuthSession();
     navigate('/login', { replace: true });
   };
+
+  if (!isAuthorized) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-100">
+        <div className="w-9 h-9 border-4 border-[#11A8A4] border-t-transparent rounded-full animate-spin"></div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-screen bg-gray-100 font-sans">

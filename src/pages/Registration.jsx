@@ -82,14 +82,26 @@ function Registration() {
       return;
     }
 
+    if (formData.Age) {
+      const ageNum = parseInt(formData.Age, 10);
+      if (isNaN(ageNum) || ageNum < 1 || ageNum > 120) {
+        alert("Please enter a valid age between 1 and 120.");
+        return;
+      }
+    }
+
     setLoading(true);
     try {
       const verifyRes = await axiosInstance.post('/auth/verify_otp', { mobile: formData.MobileNumber, otp });
 
-      if (verifyRes.data === true) {
+      const isOtpValid = verifyRes.data === true || verifyRes.data?.Success === true || verifyRes.data?.StatusCode === true;
+      const verificationToken = verifyRes.data?.verification_token || null;
+
+      if (isOtpValid) {
         const signupPayload = {
           ...formData,
           otp,
+          verification_token: verificationToken,
           consentRecord: {
             ...consentRecord,
             timestamp: consentRecord?.timestamp || new Date().toISOString()
@@ -97,18 +109,19 @@ function Registration() {
         };
         const signupRes = await axiosInstance.post('/auth/signup', signupPayload);
 
-        if (signupRes.data.Success === true) {
+        if (signupRes.data?.Success === true) {
           alert("Registration successful! Please login.");
           navigate('/login', { replace: true });
         } else {
-          alert(signupRes.data.Message);
+          alert(signupRes.data?.Message || "Registration failed.");
         }
       } else {
-        alert("Invalid OTP.");
+        alert(verifyRes.data?.Message || "Invalid OTP.");
       }
     } catch (err) {
       console.error(err);
-      alert("Error during registration.");
+      const errMsg = err?.response?.data?.Message || "Error during registration.";
+      alert(errMsg);
     } finally {
       setLoading(false);
     }
@@ -160,7 +173,7 @@ function Registration() {
               </div>
               <div className="flex-1">
                 <label className="block text-sm font-semibold text-gray-700 mb-1">Age</label>
-                <input type="number" name="Age" placeholder="Age" value={formData.Age} onChange={handleChange} className="w-full border border-[#b2ebf2] rounded-xl px-4 py-3 focus:outline-none focus:border-[#00acc1]" />
+                <input type="number" name="Age" min="1" max="120" placeholder="Age (1-120)" value={formData.Age} onChange={handleChange} className="w-full border border-[#b2ebf2] rounded-xl px-4 py-3 focus:outline-none focus:border-[#00acc1]" />
               </div>
             </div>
 

@@ -1,25 +1,25 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Outlet, useNavigate } from 'react-router-dom';
 import AdminSidebar from './AdminSidebar';
+import { useVerifiedRole, clearAuthSession } from '../../hooks/useVerifiedRole';
 
 function AdminLayout() {
   const navigate = useNavigate();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-
-  useEffect(() => {
-    const userType = sessionStorage.getItem('UserType');
-    if (userType !== 'Admin') {
-      navigate('/login', { replace: true });
-    }
-  }, [navigate]);
+  const { isAuthorized } = useVerifiedRole(['admin']);
 
   const handleLogout = () => {
-    sessionStorage.removeItem('UserName');
-    sessionStorage.removeItem('FullName');
-    sessionStorage.removeItem('UserType');
-    sessionStorage.removeItem('UserID');
+    clearAuthSession();
     navigate('/login', { replace: true });
   };
+
+  if (!isAuthorized) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-100">
+        <div className="w-9 h-9 border-4 border-[#00acc1] border-t-transparent rounded-full animate-spin"></div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-screen bg-gray-100 font-sans">

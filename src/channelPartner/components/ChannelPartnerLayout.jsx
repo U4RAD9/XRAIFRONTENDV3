@@ -6,40 +6,40 @@ function ChannelPartnerLayout() {
   const navigate = useNavigate();
   const [userName, setUserName] = useState('');
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isAuthorized, setIsAuthorized] = useState(false);
 
   useEffect(() => {
+    const token = sessionStorage.getItem('Token');
     const userType = sessionStorage.getItem('UserType');
     const groupsRaw = sessionStorage.getItem('Groups');
     let groups = [];
     try { groups = groupsRaw ? JSON.parse(groupsRaw) : []; } catch { groups = []; }
     const isChannelPartner = userType === 'ChannelPartner' || groups.includes('ChannelPartner');
 
-    if (!isChannelPartner) {
+    if (!token || !isChannelPartner) {
       // No valid ChannelPartner session -> redirect to login
+      sessionStorage.clear();
       navigate('/login', { replace: true });
       return;
     }
 
     const storedName = sessionStorage.getItem('FullName') || sessionStorage.getItem('UserName') || 'Channel Partner';
     setUserName(storedName);
+    setIsAuthorized(true);
   }, [navigate]);
 
   const handleLogout = () => {
-    sessionStorage.removeItem('Token');
-    sessionStorage.removeItem('UserName');
-    sessionStorage.removeItem('FullName');
-    sessionStorage.removeItem('UserType');
-    sessionStorage.removeItem('UserID');
-    sessionStorage.removeItem('ClientID');
-    sessionStorage.removeItem('Email');
-    sessionStorage.removeItem('ContactNumber');
-    sessionStorage.removeItem('Groups');
-    sessionStorage.removeItem('ChannelDashboard');
-    sessionStorage.removeItem('Age');
-    sessionStorage.removeItem('Gender');
-    sessionStorage.removeItem('MobileNumber');
+    sessionStorage.clear();
     navigate('/login', { replace: true });
   };
+
+  if (!isAuthorized) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-100">
+        <div className="w-9 h-9 border-4 border-[#11A8A4] border-t-transparent rounded-full animate-spin"></div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-screen bg-gray-100 font-sans">

@@ -1,31 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { Outlet, useNavigate, Link } from 'react-router-dom';
+import { useVerifiedRole, clearAuthSession } from '../../hooks/useVerifiedRole';
 
 function ConsultantLayout() {
   const navigate = useNavigate();
-  const [userName, setUserName] = useState('');
-  const [fullName, setFullName] = useState('');
   const [saveStatus, setSaveStatus] = useState('saved'); // 'saved', 'saving', 'error'
   const [lastSaved, setLastSaved] = useState('');
+  const { isAuthorized, userMeta } = useVerifiedRole(['consultant', 'admin', 'superadmin']);
+  const userName = userMeta.userName || 'Consultant';
+  const fullName = userMeta.fullName || userMeta.userName || 'Clinical Consultant';
 
   useEffect(() => {
-    const token = sessionStorage.getItem('Token');
-    const uType = (sessionStorage.getItem('UserType') || '').toLowerCase();
-    
-    // Auth check
-    if (!token) {
-      navigate('/login', { replace: true });
-      return;
-    }
-    if (uType !== 'consultant' && uType !== 'admin' && uType !== 'superadmin') {
-      // If patient, partner, technician tries to access consultant portal
-      navigate('/login', { replace: true });
-      return;
-    }
-
-    setUserName(sessionStorage.getItem('UserName') || 'Consultant');
-    setFullName(sessionStorage.getItem('FullName') || sessionStorage.getItem('UserName') || 'Clinical Consultant');
-
     // Custom window event listener for real-time save status updates
     const handleSaveEvent = (e) => {
       if (e.detail?.status) {
@@ -37,12 +22,20 @@ function ConsultantLayout() {
     };
     window.addEventListener('consultant-save-status', handleSaveEvent);
     return () => window.removeEventListener('consultant-save-status', handleSaveEvent);
-  }, [navigate]);
+  }, []);
 
   const handleLogout = () => {
-    sessionStorage.clear();
+    clearAuthSession();
     navigate('/login', { replace: true });
   };
+
+  if (!isAuthorized) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#f4f6f7]">
+        <div className="w-9 h-9 border-4 border-[#0f6f7a] border-t-transparent rounded-full animate-spin"></div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-[#f4f6f7] text-[#1b2a2f]">

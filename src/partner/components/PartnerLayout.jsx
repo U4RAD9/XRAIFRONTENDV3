@@ -1,32 +1,26 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Outlet, useNavigate } from 'react-router-dom';
 import PartnerSidebar from './PartnerSidebar';
+import { useVerifiedRole, clearAuthSession } from '../../hooks/useVerifiedRole';
 
 function PartnerLayout() {
   const navigate = useNavigate();
-  const [userName, setUserName] = useState('');
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-
-  useEffect(() => {
-    // Optionally check if the user is a Partner, or remove check for dummy setup
-    /*
-    const userType = sessionStorage.getItem('UserType');
-    if (userType !== 'Partner') {
-      navigate('/login', { replace: true });
-      return;
-    }
-    */
-    const storedName = sessionStorage.getItem('FullName') || sessionStorage.getItem('UserName') || 'Partner';
-    setUserName(storedName);
-  }, [navigate]);
+  const { isAuthorized, userMeta } = useVerifiedRole(['partner']);
+  const userName = userMeta.fullName || userMeta.userName || 'Partner';
 
   const handleLogout = () => {
-    sessionStorage.removeItem('UserName');
-    sessionStorage.removeItem('FullName');
-    sessionStorage.removeItem('UserType');
-    sessionStorage.removeItem('UserID');
+    clearAuthSession();
     navigate('/login', { replace: true });
   };
+
+  if (!isAuthorized) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-100">
+        <div className="w-9 h-9 border-4 border-[#11A8A4] border-t-transparent rounded-full animate-spin"></div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-screen bg-gray-100 font-sans">

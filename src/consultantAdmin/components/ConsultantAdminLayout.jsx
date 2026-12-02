@@ -1,38 +1,27 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Outlet, useNavigate, NavLink, Link } from 'react-router-dom';
+import { useVerifiedRole, clearAuthSession } from '../../hooks/useVerifiedRole';
 
 function ConsultantAdminLayout() {
   const navigate = useNavigate();
-  const [userName, setUserName] = useState('');
-  const [fullName, setFullName] = useState('');
-  const [userType, setUserType] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
-  useEffect(() => {
-    const token = sessionStorage.getItem('Token');
-    const role = (sessionStorage.getItem('UserType') || '').toLowerCase();
-
-    // Strictly enforce Consultant Admin role isolation
-    if (!token) {
-      navigate('/login', { replace: true });
-      return;
-    }
-
-    if (role !== 'consultant admin' && role !== 'consultantadmin' && role !== 'consultant_admin') {
-      // Disallow standard Admin, SuperAdmin, Patient, Technician, etc. from accessing this dedicated portal
-      navigate('/login', { replace: true });
-      return;
-    }
-
-    setUserName(sessionStorage.getItem('UserName') || 'admin');
-    setFullName(sessionStorage.getItem('FullName') || sessionStorage.getItem('UserName') || 'Consultant Admin');
-    setUserType(sessionStorage.getItem('UserType') || 'Consultant Admin');
-  }, [navigate]);
+  const { isAuthorized, userMeta } = useVerifiedRole(['consultant admin', 'consultantadmin', 'consultant_admin']);
+  const userName = userMeta.userName || 'admin';
+  const fullName = userMeta.fullName || userMeta.userName || 'Consultant Admin';
+  const userType = userMeta.userType || 'Consultant Admin';
 
   const handleLogout = () => {
-    sessionStorage.clear();
+    clearAuthSession();
     navigate('/login', { replace: true });
   };
+
+  if (!isAuthorized) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#f8fafc]">
+        <div className="w-9 h-9 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
+      </div>
+    );
+  }
 
   const navItems = [
     {

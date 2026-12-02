@@ -46,7 +46,6 @@ function AdminManageUsers() {
         id: u.id,
         username: u.user_name,
         fullName: u.full_name || '',
-        password: u.password || '',
         mobile: u.mobile_number || '',
         userType: u.user_type_name || 'Patient'
       }));
@@ -75,6 +74,7 @@ function AdminManageUsers() {
   const handleEdit = (user) => {
     setCurrentUser({
       ...user,
+      password: '',
       fullName: user.fullName || ''
     });
     setIsEditing(true);
@@ -101,11 +101,15 @@ function AdminManageUsers() {
     }
     
     try {
+      const payload = { ...currentUser };
+      if (isEditing && !payload.password) {
+        delete payload.password;
+      }
       if (isEditing) {
-        await axiosInstance.put(`${ENDPOINTS.USERS}${currentUser.id}/`, currentUser);
+        await axiosInstance.put(`${ENDPOINTS.USERS}${currentUser.id}/`, payload);
         alert('User updated successfully');
       } else {
-        await axiosInstance.post(ENDPOINTS.USERS, currentUser);
+        await axiosInstance.post(ENDPOINTS.USERS, payload);
         alert('User added successfully');
       }
       setShowModal(false);
@@ -142,7 +146,6 @@ function AdminManageUsers() {
             <thead className="bg-gray-100 text-gray-600 text-sm uppercase tracking-wider">
               <tr>
                 <th className="py-4 px-5 text-start font-bold">Username / Name</th>
-                <th className="py-4 px-5 text-start font-bold">Password</th>
                 <th className="py-4 px-5 text-start font-bold">Mobile Number</th>
                 <th className="py-4 px-5 text-start font-bold">User Type</th>
                 <th className="py-4 px-5 text-start font-bold w-32">Actions</th>
@@ -151,13 +154,13 @@ function AdminManageUsers() {
             <tbody className="text-gray-600 divide-y divide-gray-100">
               {loading ? (
                 <tr>
-                  <td colSpan="5" className="py-12 text-center text-gray-500 font-semibold">
+                  <td colSpan="4" className="py-12 text-center text-gray-500 font-semibold">
                     <i className="fas fa-spinner fa-spin mr-2"></i> Loading...
                   </td>
                 </tr>
               ) : filteredUsers.length === 0 ? (
                 <tr>
-                  <td colSpan="5" className="py-12 text-center text-gray-500 font-semibold">No users found.</td>
+                  <td colSpan="4" className="py-12 text-center text-gray-500 font-semibold">No users found.</td>
                 </tr>
               ) : (
                 filteredUsers.map((user) => (
@@ -168,7 +171,6 @@ function AdminManageUsers() {
                         <div className="text-xs text-teal-700 font-medium">{user.fullName}</div>
                       )}
                     </td>
-                    <td className="py-4 px-6 text-start">{user.password}</td>
                     <td className="py-4 px-6 text-start">{user.mobile}</td>
                     <td className="py-4 px-6 text-start">{user.userType}</td>
                     <td className="py-4 px-6 text-start">
@@ -223,14 +225,14 @@ function AdminManageUsers() {
                 />
               </div>
               <div className="mb-4">
-                <label className="block text-sm font-semibold text-gray-700 mb-1">Password</label>
+                <label className="block text-sm font-semibold text-gray-700 mb-1">{isEditing ? 'New Password (Optional)' : 'Password *'}</label>
                 <input 
-                  type="text" 
-                  required
+                  type="password" 
+                  required={!isEditing}
                   value={currentUser.password}
                   onChange={(e) => setCurrentUser({...currentUser, password: e.target.value})}
                   className="w-full border border-gray-300 rounded px-4 py-2 focus:outline-none focus:border-[#00acc1]"
-                  placeholder="Enter Password"
+                  placeholder={isEditing ? 'Leave blank to keep unchanged' : 'Enter Password'}
                 />
               </div>
               <div className="mb-4">

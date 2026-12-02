@@ -1,40 +1,16 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Outlet, useNavigate, NavLink, Link } from 'react-router-dom';
+import { useVerifiedRole, clearAuthSession } from '../../hooks/useVerifiedRole';
 
 function TechnicianAdminLayout() {
   const navigate = useNavigate();
-  const [fullName, setFullName] = useState('');
-  const [userType, setUserType] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [isAuthorized, setIsAuthorized] = useState(false);
-
-  useEffect(() => {
-    const token = sessionStorage.getItem('Token');
-    const role = (sessionStorage.getItem('UserType') || '').toLowerCase();
-
-    // Enforce role isolation: Allow Technician Admin (and SuperAdmin/Admin if managing)
-    if (!token) {
-      navigate('/login', { replace: true });
-      return;
-    }
-
-    const isTechAdmin = role === 'technician admin' || role === 'technicianadmin' || role === 'technician_admin';
-    const isMasterAdmin = role === 'admin' || role === 'superadmin';
-
-    if (!isTechAdmin && !isMasterAdmin) {
-      navigate('/login', { replace: true });
-      return;
-    }
-
-    setFullName(sessionStorage.getItem('FullName') || sessionStorage.getItem('UserName') || 'Technician Admin');
-    setUserType(sessionStorage.getItem('UserType') || 'Technician Admin');
-    setIsAuthorized(true);
-  }, [navigate]);
+  const { isAuthorized, userMeta } = useVerifiedRole(['technician admin', 'technicianadmin', 'technician_admin', 'admin', 'superadmin']);
+  const fullName = userMeta.fullName || userMeta.userName || 'Technician Admin';
+  const userType = userMeta.userType || 'Technician Admin';
 
   const handleLogout = () => {
-    sessionStorage.clear();
-    localStorage.removeItem('Token');
-    localStorage.removeItem('UserType');
+    clearAuthSession();
     navigate('/login', { replace: true });
   };
 
