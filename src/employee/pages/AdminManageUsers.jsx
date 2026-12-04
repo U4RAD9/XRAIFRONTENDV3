@@ -255,6 +255,7 @@ function AdminManageUsers() {
                 >
                   <option value="SuperAdmin">SuperAdmin</option>
                   <option value="Admin">Admin</option>
+                  <option value="Accounts">Accounts</option>
                   <option value="Technician Admin">Technician Admin</option>
                   <option value="Consultant Admin">Consultant Admin</option>
                   <option value="Consultant">Consultant</option>

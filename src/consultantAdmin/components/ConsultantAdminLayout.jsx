@@ -46,19 +46,18 @@ function ConsultantAdminLayout() {
           
           {/* Brand & Portal Badge */}
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-purple-600 flex items-center justify-center text-white shadow-md shadow-indigo-500/20">
-              <i className="fas fa-stethoscope text-lg"></i>
-            </div>
-            <div>
+            <img
+              src="/Content/images/logo.png"
+              alt="XRAi Digital"
+              className="h-9 md:h-10 w-auto object-contain"
+            />
+            <div className="border-l border-slate-200 pl-3">
               <div className="flex items-center gap-2">
-                <span className="font-extrabold text-base md:text-lg text-slate-900 tracking-tight">
-                  XRAi Digital
-                </span>
                 <span className="text-[11px] font-bold tracking-wide px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200/80 shadow-xs">
                   Consultant Admin
                 </span>
               </div>
-              <p className="text-[11px] text-slate-500 hidden sm:block">
+              <p className="text-[11px] text-slate-500 hidden sm:block mt-0.5">
                 Clinical Examinations Governance • Answer Auditing • Doctor Management
               </p>
             </div>

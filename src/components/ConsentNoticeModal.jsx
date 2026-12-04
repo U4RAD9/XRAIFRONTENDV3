@@ -450,9 +450,9 @@ const ConsentNoticeModal = ({ isOpen, onClose, onConsentAgreed, initialConsents 
                   <tr className="hover:bg-blue-50/30">
                     <td className="py-3 px-4 font-semibold text-[#0f1b33] border-r border-[#1e3a6e]/20 align-top">
                       Research &amp; Improving Clinical Outcomes{' '}
-                      <span className="inline-block bg-[#fff6e3] text-[#8a5a00] text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ml-1">
+                      {/* <span className="inline-block bg-[#fff6e3] text-[#8a5a00] text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ml-1">
                         Optional
-                      </span>
+                      </span> */}
                     </td>
                     <td className="py-3 px-4">
                       <ul className="list-disc pl-5 space-y-1">
@@ -476,15 +476,14 @@ const ConsentNoticeModal = ({ isOpen, onClose, onConsentAgreed, initialConsents 
                   <tr className="hover:bg-blue-50/30">
                     <td className="py-3 px-4 font-semibold text-[#0f1b33] border-r border-[#1e3a6e]/20 align-top">
                       Internal Marketing (Discounts &amp; Offers){' '}
-                      <span className="inline-block bg-[#fff6e3] text-[#8a5a00] text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ml-1">
+                      {/* <span className="inline-block bg-[#fff6e3] text-[#8a5a00] text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ml-1">
                         Optional
-                      </span>
+                      </span> */}
                     </td>
                     <td className="py-3 px-4">
                       <ul className="list-disc pl-5 space-y-1">
                         <li>
-                          <strong>Only with your separate consent</strong> (clause (g) in Section 8);
-                          you can opt out at any time
+                          At any point you have the right to opt out by withdrawing your consent
                         </li>
                         <li>
                           Offers come from us only; <strong>never sent to patients under 18</strong>
@@ -527,7 +526,7 @@ const ConsentNoticeModal = ({ isOpen, onClose, onConsentAgreed, initialConsents 
 
             {/* Banner Callout */}
             <div className="bg-[#f3f6fb] border-l-4 border-[#00205b] p-4 text-center my-4 rounded-r-lg font-bold text-gray-900 tracking-wide">
-              WE NEVER SELL YOUR DATA OR SHARE IT WITH ANYONE FOR MARKETING.
+              WE NEVER SELL YOUR DATA OR SHARE PATIENT DATA WITH ANY 3rd PARTIES FOR SALES OR MARKETING PURPOSES.
               <br />
               ALL YOUR DATA IS STORED IN INDIA.
             </div>
@@ -560,7 +559,7 @@ const ConsentNoticeModal = ({ isOpen, onClose, onConsentAgreed, initialConsents 
                 <tbody className="divide-y divide-[#1e3a6e]/20">
                   <tr className="hover:bg-blue-50/30">
                     <td className="py-3 px-4 font-semibold text-[#0f1b33] border-r border-[#1e3a6e]/20">
-                      You and your referring doctor
+                      You, Your Nominee or Registered Guardian
                     </td>
                     <td className="py-3 px-4">To deliver and explain your results</td>
                   </tr>
@@ -653,7 +652,7 @@ const ConsentNoticeModal = ({ isOpen, onClose, onConsentAgreed, initialConsents 
             <ul className="list-disc pl-6 space-y-2 text-sm">
               <li>
                 <strong>How long:</strong> diagnostic reports and images are kept for at least the period
-                required by medical record-keeping laws, and system logs for at least 1 year. We keep
+                required by medical record-keeping laws, and system logs for at least 3 year. We keep
                 reports longer <strong>only if you agree</strong> (clause (h) in Section 8). Data is
                 then securely deleted or anonymised.
               </li>
@@ -741,7 +740,7 @@ const ConsentNoticeModal = ({ isOpen, onClose, onConsentAgreed, initialConsents 
                 <strong>Company:</strong> U4RAD Technologies Pvt Ltd (XRAi Digital)
               </p>
               <p>
-                <strong>Grievance Officer &amp; Data Protection Officer:</strong> Vivek Sahi —{' '}
+                <strong>Grievance Officer &amp; Data Protection Officer:</strong> {' '}
                 <a
                   href="mailto:privacy@u4rad.com"
                   className="text-[#1d42c9] font-semibold underline"
@@ -868,7 +867,7 @@ const ConsentNoticeModal = ({ isOpen, onClose, onConsentAgreed, initialConsents 
             <div className="bg-white border border-[#1e3a6e]/30 rounded-xl p-4 sm:p-5 mb-5 shadow-xs">
               <div className="flex items-center gap-2 mb-3">
                 <span className="bg-[#fff6e3] text-[#8a5a00] text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full">
-                  Optional
+                  Others
                 </span>
                 <span className="text-xs font-semibold text-gray-600">
                   Your choice; your tests and reports are NOT affected
@@ -884,8 +883,8 @@ const ConsentNoticeModal = ({ isOpen, onClose, onConsentAgreed, initialConsents 
                     className="mt-1 w-5 h-5 text-[#1d42c9] rounded border-gray-300 focus:ring-[#1d42c9] cursor-pointer shrink-0"
                   />
                   <span className="text-sm text-gray-800">
-                    <strong>(f) Research:</strong> my de-identified data may be used for research and
-                    to improve clinical outcomes and our data models.
+                    <strong>(f) Research:</strong> My de-identified data may be used for research and
+                    to improve clinical outcomes.
                   </span>
                 </label>
 
@@ -897,9 +896,8 @@ const ConsentNoticeModal = ({ isOpen, onClose, onConsentAgreed, initialConsents 
                     className="mt-1 w-5 h-5 text-[#1d42c9] rounded border-gray-300 focus:ring-[#1d42c9] cursor-pointer shrink-0"
                   />
                   <span className="text-sm text-gray-800">
-                    <strong>(g) Offers:</strong> XRAi Digital may use my data{' '}
-                    <strong>only for internal marketing</strong> of test discounts and offers.{' '}
-                    <strong>My data will NOT be shared with any third party for marketing.</strong>
+                    <strong>(g) AI Model Training:</strong> My de-identified medical reports and images may be
+                    used to train, <strong>validate, test, and improve </strong> our AI models and algorithms for healthcare applications.
                   </span>
                 </label>
 
@@ -911,9 +909,8 @@ const ConsentNoticeModal = ({ isOpen, onClose, onConsentAgreed, initialConsents 
                     className="mt-1 w-5 h-5 text-[#1d42c9] rounded border-gray-300 focus:ring-[#1d42c9] cursor-pointer shrink-0"
                   />
                   <span className="text-sm text-gray-800">
-                    <strong>(h) Longer retention:</strong> my reports and images may be kept{' '}
-                    <strong>beyond the period required by law</strong>, so doctors can compare my
-                    future tests with earlier ones.
+                    <strong>(h) Offers:</strong> <strong>XRAi Digital may use my data only for internal marketing</strong> of test discounts and offers.
+                    My data will NOT be shared with any third party for marketing.
                   </span>
                 </label>
               </div>
@@ -933,8 +930,8 @@ const ConsentNoticeModal = ({ isOpen, onClose, onConsentAgreed, initialConsents 
                 onClick={handleSubmit}
                 disabled={!allRequiredChecked}
                 className={`w-full max-w-md mx-auto inline-flex items-center justify-center gap-3 px-8 py-4 rounded-xl text-lg font-bold text-white transition-all shadow-lg ${allRequiredChecked
-                    ? 'bg-[#1d42c9] hover:bg-[#1636a8] hover:shadow-xl cursor-pointer active:scale-[0.99]'
-                    : 'bg-gray-400 opacity-50 cursor-not-allowed'
+                  ? 'bg-[#1d42c9] hover:bg-[#1636a8] hover:shadow-xl cursor-pointer active:scale-[0.99]'
+                  : 'bg-gray-400 opacity-50 cursor-not-allowed'
                   }`}
               >
                 <span>I Agree and Continue</span>

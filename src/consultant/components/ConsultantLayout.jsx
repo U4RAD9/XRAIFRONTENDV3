@@ -43,19 +43,18 @@ function ConsultantLayout() {
       <header className="sticky top-0 z-40 bg-white border-b border-[#d5dde0] shadow-xs px-4 md:px-8 py-3.5 flex items-center justify-between gap-4">
         {/* Brand & Portal Title */}
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#0f6f7a] to-[#5cc0cc] flex items-center justify-center text-white shadow-xs">
-            <i className="fas fa-user-md text-base"></i>
-          </div>
-          <div>
+          <img
+            src="/Content/images/logo.png"
+            alt="XRAi Digital"
+            className="h-9 md:h-10 w-auto object-contain"
+          />
+          <div className="border-l border-slate-200 pl-3">
             <div className="flex items-center gap-2">
-              <span className="font-bold text-base md:text-lg text-[#1b2a2f] tracking-tight">
-                XRAi Digital
-              </span>
               <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-[#dff0f2] text-[#0f6f7a] border border-[#0f6f7a]/20">
                 Consultant Portal
               </span>
             </div>
-            <p className="text-[11px] text-[#5b6c72] hidden sm:block">
+            <p className="text-[11px] text-[#5b6c72] hidden sm:block mt-0.5">
               Clinical Assessment & Case Evaluation Engine
             </p>
           </div>

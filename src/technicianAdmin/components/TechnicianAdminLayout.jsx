@@ -42,15 +42,14 @@ function TechnicianAdminLayout() {
           
           {/* Brand & Portal Badge */}
           <div className="flex items-center gap-3">
-            <Link to="/technician-admin/dashboard" className="flex items-center gap-2 group">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#00acc1] to-[#008ba3] flex items-center justify-center text-white shadow-md shadow-cyan-500/20 group-hover:scale-105 transition-transform">
-                <i className="fas fa-user-md text-lg"></i>
-              </div>
-              <div className="flex flex-col">
-                <span className="font-black text-lg tracking-tight text-slate-900 group-hover:text-cyan-700 transition-colors flex items-center gap-1.5">
-                  XRAi <span className="text-[#00acc1]">Digital</span>
-                </span>
-                <span className="text-[10px] uppercase font-bold tracking-wider text-cyan-800">
+            <Link to="/technician-admin/dashboard" className="flex items-center gap-3 group">
+              <img
+                src="/Content/images/logo.png"
+                alt="XRAi Digital"
+                className="h-9 md:h-10 w-auto object-contain"
+              />
+              <div className="flex flex-col border-l border-slate-200 pl-3">
+                <span className="text-[11px] uppercase font-extrabold tracking-wider text-cyan-800">
                   Technician Admin Portal
                 </span>
               </div>

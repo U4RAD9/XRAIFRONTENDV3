@@ -61,6 +61,8 @@ import ConsultantAdminLayout from './consultantAdmin/components/ConsultantAdminL
 import ConsultantAdminEvaluations from './consultantAdmin/pages/ConsultantAdminEvaluations';
 import ConsultantAdminManageDoctors from './consultantAdmin/pages/ConsultantAdminManageDoctors';
 import ChannelPartnerAiVital from './channelPartner/pages/ChannelPartnerAiVital';
+import AccountsLayout from './accounts/components/AccountsLayout';
+import AccountsDashboard from './accounts/pages/AccountsDashboard';
 
 // Set up global Axios interceptor for Authentication
 axios.interceptors.request.use((config) => {
@@ -182,6 +184,12 @@ function App() {
             <Route index element={<ConsultantExamPortal />} />
             <Route path="exam" element={<ConsultantExamPortal />} />
             <Route path="dashboard" element={<ConsultantExamPortal />} />
+          </Route>
+
+          {/* Dedicated Accounts & Partner Billing Portal */}
+          <Route path="/accounts" element={<AccountsLayout />}>
+            <Route index element={<AccountsDashboard />} />
+            <Route path="dashboard" element={<AccountsDashboard />} />
           </Route>
         </Routes>
       </Router>

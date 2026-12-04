@@ -113,6 +113,8 @@ function Login() {
           navigate('/consultant-admin', { replace: true });
         } else if (uType === "technician admin" || uType === "technicianadmin" || uType === "technician_admin") {
           navigate('/technician-admin/dashboard', { replace: true });
+        } else if (uType === "accounts" || uType === "accounts admin" || uType === "accountsadmin" || uType === "accounts_admin") {
+          navigate('/accounts/dashboard', { replace: true });
         } else if (uType === "consultant") {
           navigate('/consultant/exam', { replace: true });
         } else if (uType === "partner") {
@@ -191,6 +193,8 @@ function Login() {
           navigate('/consultant-admin', { replace: true });
         } else if (uType === "technician admin" || uType === "technicianadmin" || uType === "technician_admin") {
           navigate('/technician-admin/dashboard', { replace: true });
+        } else if (uType === "accounts" || uType === "accounts admin" || uType === "accountsadmin" || uType === "accounts_admin") {
+          navigate('/accounts/dashboard', { replace: true });
         } else if (uType === "consultant") {
           navigate('/consultant/exam', { replace: true });
         } else if (uType === "partner") {

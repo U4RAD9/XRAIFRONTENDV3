@@ -26,6 +26,8 @@ function Layout() {
       navigate('/patient/dashboard', { replace: true });
     } else if (role === 'technician admin' || role === 'technicianadmin' || role === 'technician_admin') {
       navigate('/technician-admin/dashboard', { replace: true });
+    } else if (role === 'accounts' || role === 'accounts admin' || role === 'accountsadmin' || role === 'accounts_admin') {
+      navigate('/accounts/dashboard', { replace: true });
     }
   }, [navigate, location.pathname]);
 

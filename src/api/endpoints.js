@@ -69,4 +69,13 @@ export const ENDPOINTS = {
     // Technician Onboarding
     TECHNICIAN_ONBOARDING_SUBMIT: '/technician-onboarding/submit',
     TECHNICIAN_ONBOARDING_ADMIN: '/technician-onboarding/admin',
+
+    // Partner Billing Profiles & Accounts Dashboard
+    PARTNER_PROFILES: '/partner-profiles/',
+    PARTNER_AVAILABLE: '/partner-profiles/available-partners/',
+    PARTNER_SERVICE_RATES: '/partner-service-rates/',
+    ACCOUNTS_SUMMARY: '/accounts/summary',
+    ACCOUNTS_BILLABLE_CASES: '/accounts/billable-cases',
+    ACCOUNTS_INVOICES: '/accounts/invoices/',
+    ACCOUNTS_INVOICE_DETAIL: (id) => `/accounts/invoices/${id}/`,
 };
