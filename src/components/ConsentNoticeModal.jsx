@@ -181,7 +181,7 @@ const ConsentNoticeModal = ({ isOpen, onClose, onConsentAgreed, initialConsents 
                     <th className="py-3 px-4 text-left w-1/3 border-r border-[#1e3a6e]">
                       Categories
                     </th>
-                    <th className="py-3 px-4 text-left">Data Elements</th>
+                    <th className="py-3 px-4 text-left">Personal Data Points</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#1e3a6e]/20">
@@ -432,10 +432,7 @@ const ConsentNoticeModal = ({ isOpen, onClose, onConsentAgreed, initialConsents 
                   </tr>
                   <tr className="hover:bg-blue-50/30">
                     <td className="py-3 px-4 font-semibold text-[#0f1b33] border-r border-[#1e3a6e]/20 align-top">
-                      Research &amp; Improving Clinical Outcomes{' '}
-                      {/* <span className="inline-block bg-[#fff6e3] text-[#8a5a00] text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ml-1">
-                        Optional
-                      </span> */}
+                      Research &amp; Improving Clinical Outcomes
                     </td>
                     <td className="py-3 px-4">
                       <ul className="list-disc pl-5 space-y-1">
@@ -458,10 +455,7 @@ const ConsentNoticeModal = ({ isOpen, onClose, onConsentAgreed, initialConsents 
                   </tr>
                   <tr className="hover:bg-blue-50/30">
                     <td className="py-3 px-4 font-semibold text-[#0f1b33] border-r border-[#1e3a6e]/20 align-top">
-                      Internal Marketing (Discounts &amp; Offers){' '}
-                      {/* <span className="inline-block bg-[#fff6e3] text-[#8a5a00] text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ml-1">
-                        Optional
-                      </span> */}
+                      Internal Marketing (Discounts &amp; Offers)
                     </td>
                     <td className="py-3 px-4">
                       <ul className="list-disc pl-5 space-y-1">

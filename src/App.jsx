@@ -30,6 +30,7 @@ import Partners from './pages/Partners';
 import MediaAndGallery from './pages/MediaAndGallery';
 import TermsAndConditions from './pages/TermsAndConditions';
 import PrivacyPolicy from './pages/PrivacyPolicy';
+import DpdpNotice from './pages/DpdpNotice';
 import TechnicianOnboarding from './pages/TechnicianOnboarding';
 import AdminLocations from './employee/pages/AdminLocations';
 import AdminServiceGroups from './employee/pages/AdminServiceGroups';
@@ -98,6 +99,8 @@ function App() {
             <Route path="media-and-gallery" element={<MediaAndGallery />} />
             <Route path="terms-and-conditions" element={<TermsAndConditions />} />
             <Route path="privacy-policy" element={<PrivacyPolicy />} />
+            <Route path="dpdpnotice" element={<DpdpNotice />} />
+            <Route path="dpdp-notice" element={<DpdpNotice />} />
             <Route path="technician-onboarding" element={<TechnicianOnboarding />} />
             <Route path="join-as-technician" element={<TechnicianOnboarding />} />
             <Route path="login" element={<Login />} />
