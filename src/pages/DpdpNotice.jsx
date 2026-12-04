@@ -697,7 +697,7 @@ function DpdpNotice() {
             <div className="bg-slate-50 border border-[#1e3a6e]/25 rounded-xl p-4 sm:p-5">
               <div className="flex items-center gap-2 mb-3">
                 <span className="bg-[#e8f5ee] text-[#0f7a3d] text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full">
-                  Required
+
                 </span>
                 <span className="text-xs font-semibold text-gray-600">
                   Needed to provide your test and report
@@ -732,7 +732,7 @@ function DpdpNotice() {
             <div className="bg-slate-50 border border-[#1e3a6e]/25 rounded-xl p-4 sm:p-5">
               <div className="flex items-center gap-2 mb-3">
                 <span className="bg-[#fff6e3] text-[#8a5a00] text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full">
-                  Others (Optional)
+
                 </span>
                 <span className="text-xs font-semibold text-gray-600">
                   Your choice; your tests and reports are NOT affected
