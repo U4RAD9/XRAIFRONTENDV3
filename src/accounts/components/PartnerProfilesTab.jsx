@@ -21,6 +21,25 @@ function PartnerProfilesTab({
   const [rateService, setRateService] = useState('');
   const [rateAmount, setRateAmount] = useState('');
   const [savingRate, setSavingRate] = useState(false);
+  const [syncing, setSyncing] = useState(false);
+  const [syncBanner, setSyncBanner] = useState(null);
+
+  const handleSyncPartners = async () => {
+    setSyncing(true);
+    setSyncBanner(null);
+    try {
+      const res = await axios.post(ENDPOINTS.PARTNER_SYNC);
+      setSyncBanner({ type: 'success', text: res.data?.Message || 'Partners synced successfully.' });
+      onProfilesChanged();
+    } catch (err) {
+      setSyncBanner({
+        type: 'error',
+        text: err?.response?.data?.Message || `Sync failed${err?.response?.status ? ` (HTTP ${err.response.status})` : ''}.`,
+      });
+    } finally {
+      setSyncing(false);
+    }
+  };
 
   function buildFormState(p) {
     if (!p) return {};
@@ -163,17 +182,40 @@ function PartnerProfilesTab({
             Auto-synced from Partner Users. Configure Buyer Address, PAN, GSTIN, Payment Terms &amp; Option-C fixed rates.
           </p>
         </div>
-        <div className="relative w-full sm:w-72">
-          <i className="fas fa-search text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search partner, username, mobile..."
-            className="w-full pl-8 pr-3 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#00acc1]"
-          />
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={syncing}
+            onClick={handleSyncPartners}
+            className="px-3.5 py-2 rounded-xl bg-[#00acc1] text-white text-xs font-bold hover:bg-[#008ba3] disabled:opacity-60 cursor-pointer shrink-0"
+          >
+            <i className={`fas fa-sync-alt mr-1.5 ${syncing ? 'fa-spin' : ''}`} />
+            {syncing ? 'Syncing...' : 'Sync Partners'}
+          </button>
+          <div className="relative w-full sm:w-64">
+            <i className="fas fa-search text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search partner, username, mobile..."
+              className="w-full pl-8 pr-3 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#00acc1]"
+            />
+          </div>
         </div>
       </div>
+
+      {syncBanner && (
+        <div
+          className={`px-4 py-2.5 rounded-xl text-xs font-semibold border ${
+            syncBanner.type === 'success'
+              ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+              : 'bg-rose-50 text-rose-800 border-rose-200'
+          }`}
+        >
+          {syncBanner.text}
+        </div>
+      )}
 
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
         <table className="min-w-full divide-y divide-slate-200 text-xs">

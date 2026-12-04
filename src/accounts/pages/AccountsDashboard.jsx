@@ -29,23 +29,42 @@ function AccountsDashboard() {
   const [services, setServices] = useState([]);
   const [refreshCounter, setRefreshCounter] = useState(0);
   const [editTargetProfile, setEditTargetProfile] = useState(null);
+  const [loadError, setLoadError] = useState('');
 
   const loadDashboardData = useCallback(async () => {
-    try {
-      const [sumRes, profRes, sgRes, svcRes] = await Promise.all([
-        axios.get(ENDPOINTS.ACCOUNTS_SUMMARY),
-        axios.get(ENDPOINTS.PARTNER_PROFILES, { params: { page_size: 200 } }),
-        axios.get(ENDPOINTS.SERVICE_GROUPS, { params: { page_size: 200 } }),
-        axios.get(ENDPOINTS.SERVICES, { params: { page_size: 500 } }),
-      ]);
-      if (sumRes.data?.summary) {
-        setSummary(sumRes.data.summary);
-      }
-      setPartnerProfiles(unwrapList(profRes.data));
-      setServiceGroups(unwrapList(sgRes.data));
-      setServices(unwrapList(svcRes.data));
-    } catch {
-      // Errors handled silently or by active child tabs
+    setLoadError('');
+    const results = await Promise.allSettled([
+      axios.get(ENDPOINTS.ACCOUNTS_SUMMARY),
+      axios.get(ENDPOINTS.PARTNER_PROFILES, { params: { page_size: 200 } }),
+      axios.get(ENDPOINTS.SERVICE_GROUPS, { params: { page_size: 200 } }),
+      axios.get(ENDPOINTS.SERVICES, { params: { page_size: 500 } }),
+    ]);
+
+    const [sumRes, profRes, sgRes, svcRes] = results;
+    const errors = [];
+
+    if (sumRes.status === 'fulfilled' && sumRes.value?.data?.summary) {
+      setSummary(sumRes.value.data.summary);
+    } else if (sumRes.status === 'rejected') {
+      errors.push(`Summary: ${sumRes.reason?.response?.status || sumRes.reason?.message || 'failed'}`);
+    }
+
+    if (profRes.status === 'fulfilled') {
+      setPartnerProfiles(unwrapList(profRes.value.data));
+    } else {
+      errors.push(`Partner Profiles: ${profRes.reason?.response?.status || profRes.reason?.message || 'failed'}`);
+    }
+
+    if (sgRes.status === 'fulfilled') {
+      setServiceGroups(unwrapList(sgRes.value.data));
+    }
+
+    if (svcRes.status === 'fulfilled') {
+      setServices(unwrapList(svcRes.value.data));
+    }
+
+    if (errors.length > 0) {
+      setLoadError(`Could not load billing data (${errors.join(' | ')}). Ensure backend migrations (python manage.py migrate) and server restart are complete.`);
     }
   }, []);
 
@@ -120,6 +139,11 @@ function AccountsDashboard() {
       </div>
 
       {/* KPI Cards */}
+      {loadError && (
+        <div className="px-4 py-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold">
+          {loadError}
+        </div>
+      )}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {cards.map((card, i) => (
           <div
