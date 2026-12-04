@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { X, Check, ArrowDown, ArrowRight, ShieldCheck, CheckCircle2 } from 'lucide-react';
+import { X, ArrowDown, ArrowRight, ShieldCheck, CheckCircle2 } from 'lucide-react';
 
 const ConsentNoticeModal = ({ isOpen, onClose, onConsentAgreed, initialConsents = null }) => {
   const [requiredConsents, setRequiredConsents] = useState({
@@ -41,27 +41,19 @@ const ConsentNoticeModal = ({ isOpen, onClose, onConsentAgreed, initialConsents 
 
   const allRequiredChecked = Object.values(requiredConsents).every(Boolean);
 
-  const handleRequiredToggle = (key) => {
-    setRequiredConsents((prev) => ({ ...prev, [key]: !prev[key] }));
+  const handleToggleAllRequired = () => {
+    const nextVal = !allRequiredChecked;
+    setRequiredConsents({
+      a: nextVal,
+      b: nextVal,
+      c: nextVal,
+      d: nextVal,
+      e: nextVal,
+    });
   };
 
   const handleOptionalToggle = (key) => {
     setOptionalConsents((prev) => ({ ...prev, [key]: !prev[key] }));
-  };
-
-  // Quick "I Agree" button inside notice: auto-ticks all required (a) to (e)
-  const handleAutoAgreeRequired = () => {
-    setRequiredConsents({
-      a: true,
-      b: true,
-      c: true,
-      d: true,
-      e: true,
-    });
-    // Scroll smoothly to bottom actions if not already there
-    if (bottomRef.current) {
-      bottomRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }
   };
 
   const handleScroll = () => {
@@ -126,16 +118,6 @@ const ConsentNoticeModal = ({ isOpen, onClose, onConsentAgreed, initialConsents 
           </div>
 
           <div className="flex items-center space-x-2">
-            <button
-              type="button"
-              onClick={handleAutoAgreeRequired}
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 bg-cyan-500 hover:bg-cyan-400 text-gray-950 font-semibold text-xs rounded-lg transition-colors cursor-pointer shadow-sm"
-              title="Auto-select all required consent boxes"
-            >
-              <Check className="w-3.5 h-3.5 stroke-[3]" />
-              <span>I Agree (Quick Select)</span>
-            </button>
-
             <button
               type="button"
               onClick={onClose}
@@ -401,6 +383,7 @@ const ConsentNoticeModal = ({ isOpen, onClose, onConsentAgreed, initialConsents 
                         <li>
                           <strong>All other X-rays, ECGs and tests are reported by qualified doctors</strong>
                         </li>
+                        <li>De-identified reports and images may be used to train, validate, test and improve our AI models</li>
                       </ul>
                     </td>
                   </tr>
@@ -483,7 +466,8 @@ const ConsentNoticeModal = ({ isOpen, onClose, onConsentAgreed, initialConsents 
                     <td className="py-3 px-4">
                       <ul className="list-disc pl-5 space-y-1">
                         <li>
-                          At any point you have the right to opt out by withdrawing your consent
+                          Only with your separate consent (clause (h) in Section 8);
+                          you can withdraw it at any time (see Section 6)
                         </li>
                         <li>
                           Offers come from us only; <strong>never sent to patients under 18</strong>
@@ -526,9 +510,9 @@ const ConsentNoticeModal = ({ isOpen, onClose, onConsentAgreed, initialConsents 
 
             {/* Banner Callout */}
             <div className="bg-[#f3f6fb] border-l-4 border-[#00205b] p-4 text-center my-4 rounded-r-lg font-bold text-gray-900 tracking-wide">
-              WE NEVER SELL YOUR DATA OR SHARE PATIENT DATA WITH ANY 3rd PARTIES FOR SALES OR MARKETING PURPOSES.
+              WE DO NOT SELL OR SHARE PATIENT DATA WITH ANY 3rd PARTIES FOR SALES OR MARKETING PURPOSES.
               <br />
-              ALL YOUR DATA IS STORED IN INDIA.
+              OUR SYSTEMS STORE ALL YOUR DATA IN INDIA.
             </div>
 
             <p className="italic text-sm text-gray-700">
@@ -651,14 +635,15 @@ const ConsentNoticeModal = ({ isOpen, onClose, onConsentAgreed, initialConsents 
             </h3>
             <ul className="list-disc pl-6 space-y-2 text-sm">
               <li>
-                <strong>How long:</strong> diagnostic reports and images are kept for at least the period
-                required by medical record-keeping laws, and system logs for at least 3 year. We keep
-                reports longer <strong>only if you agree</strong> (clause (h) in Section 8). Data is
-                then securely deleted or anonymised.
+                <strong>How long:</strong> Diagnostic reports, images and related medical records are kept for 3 years from the date of your report,
+                to meet medical record-keeping, telemedicine and accreditation requirements, or longer if a legal claim, investigation or medico-legal case is pending.
+                Security and system logs are kept for 3 years.
+                After that, data is securely deleted or anonymised.
               </li>
               <li>
-                <strong>Where:</strong> all your data is stored on secure cloud servers{' '}
-                <strong>located in India</strong>.
+                <strong>Where:</strong> All your data is stored on secure cloud servers located in India.
+                Messages you choose to receive by WhatsApp or email are also handled by those providers,
+                which may store them outside India.
               </li>
               <li>
                 <strong>Protection:</strong> encryption in transit, access controls, and
@@ -700,7 +685,9 @@ const ConsentNoticeModal = ({ isOpen, onClose, onConsentAgreed, initialConsents 
               </li>
             </ol>
             <p className="text-sm mt-3 text-gray-700">
-              To exercise your rights, contact our Grievance Officer at{' '}
+              To exercise your rights, use “My Privacy” in the
+              app / portal (https://xraidigital.com/login)
+              or contact our Grievance Officer at {' '}
               <a
                 href="mailto:privacy@u4rad.com"
                 className="text-[#1d42c9] font-semibold underline hover:text-[#1636a8]"
@@ -718,16 +705,64 @@ const ConsentNoticeModal = ({ isOpen, onClose, onConsentAgreed, initialConsents 
             <h3 className="text-base sm:text-lg font-bold text-[#0f1b33] mb-2">
               6. Consent Withdrawal
             </h3>
-            <p className="text-sm text-gray-700 leading-relaxed">
-              You can withdraw consent at any time — <strong>as easily as you gave it</strong> — using
-              &ldquo;<strong>Withdraw Consent</strong>&rdquo; in the app / portal or by contacting our
-              Grievance Officer. Optional consents (clauses (f), (g) and (h)) can be withdrawn
-              separately without affecting your tests or reports. Withdrawal stops future Processing for
-              that purpose; it does not affect Processing already done, and some data may be kept where
-              the law requires. Withdrawing required consents may mean we cannot provide certain services
-              (e.g. generating or delivering a report). De-identified data already used for research
-              cannot be linked back to you and may not be removable.
+            <p className="text-sm text-gray-700 leading-relaxed mb-3">
+              You can withdraw any consent you have given, required or optional, at any time and{' '}
+              <strong>as easily as you gave it</strong>. You can do this in any of these ways:
             </p>
+            <ul className="list-disc pl-5 text-sm text-gray-700 space-y-2 leading-relaxed">
+              <li>
+                <strong>In the app / portal:</strong> go to &ldquo;My Privacy&rdquo; &rarr; &ldquo;Manage Consent&rdquo; (
+                <a
+                  href="https://xraidigital.com/login"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[#1d42c9] font-semibold underline hover:text-[#1636a8]"
+                >
+                  https://xraidigital.com/login
+                </a>
+                ) and switch off the consent you no longer want.
+              </li>
+              <li>
+                <strong>By email:</strong> write to{' '}
+                <a
+                  href="mailto:privacy@u4rad.com"
+                  className="text-[#1d42c9] font-semibold underline hover:text-[#1636a8]"
+                >
+                  privacy@u4rad.com
+                </a>{' '}
+                with the subject &ldquo;Withdraw Consent&rdquo;, your name and registered mobile number
+                or patient ID, and the consent(s) you want to withdraw.
+              </li>
+              <li>
+                <strong>In person:</strong> at a camp, tell our staff, who will record your request.
+              </li>
+              <li>
+                <strong>Through a Consent Manager</strong> registered with the Data Protection Board of
+                India, if you use one.
+              </li>
+              <li>
+                <strong>What happens next:</strong> We will confirm your request and stop the Processing
+                within 7 days, and ask our data processors and partner laboratories to stop too.
+                Withdrawal does not affect processing done before you withdrew.
+              </li>
+              <li>
+                <strong>Optional consents (clauses (f), (g), (h) and (i)):</strong> withdrawing these
+                does not affect your tests, reports or services. We will remove your data from future
+                research and AI training. Data that has already been fully anonymised, or already used
+                to train an AI model, cannot be traced back to you or taken out of results already
+                produced.
+              </li>
+              <li>
+                <strong>Required consents (clauses (b), (c) and (e)):</strong> you can withdraw these
+                too. If you do, we cannot carry out new tests or deliver new reports to you.
+              </li>
+              <li>
+                <strong>What we must keep:</strong> even after you withdraw, we keep your diagnostic
+                reports, images and medical records for the period the law requires (see Section 4), and
+                data needed for mandatory TB notification, legal claims or court orders. We use this
+                data only for those purposes and delete it when the period ends.
+              </li>
+            </ul>
           </section>
 
           {/* Section 7 */}
@@ -740,7 +775,7 @@ const ConsentNoticeModal = ({ isOpen, onClose, onConsentAgreed, initialConsents 
                 <strong>Company:</strong> U4RAD Technologies Pvt Ltd (XRAi Digital)
               </p>
               <p>
-                <strong>Grievance Officer &amp; Data Protection Officer:</strong> {' '}
+                <strong>Grievance Officer &amp; Data Protection Officer: Vivek Sahi, Email Id</strong> {' '}
                 <a
                   href="mailto:privacy@u4rad.com"
                   className="text-[#1d42c9] font-semibold underline"
@@ -760,26 +795,14 @@ const ConsentNoticeModal = ({ isOpen, onClose, onConsentAgreed, initialConsents 
             id="consent-section"
             className="pt-6 border-t-2 border-[#1e3a6e]/20 bg-slate-50/70 -mx-4 sm:-mx-8 px-4 sm:px-8 pb-6"
           >
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
-              <div>
-                <h3 className="text-base sm:text-lg font-bold text-[#0f1b33]">
-                  8. Your Consent
-                </h3>
-                <p className="text-xs sm:text-sm text-gray-600">
-                  Please tick the boxes below. By ticking, you confirm that you have read and
-                  understood this notice.
-                </p>
-              </div>
-
-              {/* "I AGREE" AUTO SELECT BUTTON AS REQUESTED BY USER */}
-              <button
-                type="button"
-                onClick={handleAutoAgreeRequired}
-                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-blue-700 to-indigo-700 hover:from-blue-800 hover:to-indigo-800 text-white font-bold text-sm rounded-xl shadow-md hover:shadow-lg transition-all cursor-pointer shrink-0"
-              >
-                <Check className="w-4 h-4 stroke-[3]" />
-                <span>I Agree (Auto-Select Required)</span>
-              </button>
+            <div className="mb-4">
+              <h3 className="text-base sm:text-lg font-bold text-[#0f1b33]">
+                8. Your Consent
+              </h3>
+              <p className="text-xs sm:text-sm text-gray-600">
+                Please tick the boxes below. By ticking, you confirm that you have read and
+                understood this notice.
+              </p>
             </div>
 
             {/* Required Group */}
@@ -793,73 +816,41 @@ const ConsentNoticeModal = ({ isOpen, onClose, onConsentAgreed, initialConsents 
                 </span>
               </div>
 
-              <div className="space-y-3">
-                <label className="flex items-start gap-3 p-2 rounded-lg hover:bg-slate-50 cursor-pointer transition-colors">
-                  <input
-                    type="checkbox"
-                    checked={requiredConsents.a}
-                    onChange={() => handleRequiredToggle('a')}
-                    className="mt-1 w-5 h-5 text-[#1d42c9] rounded border-gray-300 focus:ring-[#1d42c9] cursor-pointer shrink-0"
-                  />
-                  <span className="text-sm text-gray-800">
-                    <strong>(a)</strong> I have read and understood this Notice and Request for
-                    Consent.
-                  </span>
-                </label>
+              <label className="flex items-start gap-3 p-2.5 mb-3 rounded-lg bg-slate-50 border border-[#1e3a6e]/20 hover:bg-slate-100/70 cursor-pointer transition-colors">
+                <input
+                  type="checkbox"
+                  checked={allRequiredChecked}
+                  onChange={handleToggleAllRequired}
+                  className="mt-0.5 w-5 h-5 text-[#1d42c9] rounded border-gray-300 focus:ring-[#1d42c9] cursor-pointer shrink-0"
+                />
+                <span className="text-sm font-bold text-[#0f1b33]">
+                  I Agree to items (a) to (e) below
+                </span>
+              </label>
 
-                <label className="flex items-start gap-3 p-2 rounded-lg hover:bg-slate-50 cursor-pointer transition-colors">
-                  <input
-                    type="checkbox"
-                    checked={requiredConsents.b}
-                    onChange={() => handleRequiredToggle('b')}
-                    className="mt-1 w-5 h-5 text-[#1d42c9] rounded border-gray-300 focus:ring-[#1d42c9] cursor-pointer shrink-0"
-                  />
-                  <span className="text-sm text-gray-800">
-                    <strong>(b)</strong> I consent to U4RAD Technologies and its brand{' '}
-                    <strong>XRAi Digital</strong> collecting and Processing my personal and health
-                    data for the purposes in Section 2, <strong>except</strong> research and
-                    internal marketing, which need my separate consent below.
-                  </span>
-                </label>
-
-                <label className="flex items-start gap-3 p-2 rounded-lg hover:bg-slate-50 cursor-pointer transition-colors">
-                  <input
-                    type="checkbox"
-                    checked={requiredConsents.c}
-                    onChange={() => handleRequiredToggle('c')}
-                    className="mt-1 w-5 h-5 text-[#1d42c9] rounded border-gray-300 focus:ring-[#1d42c9] cursor-pointer shrink-0"
-                  />
-                  <span className="text-sm text-gray-800">
-                    <strong>(c)</strong> I understand that <strong>if my test is sponsored</strong> by
-                    an employer or insurer, my result will be shared with that sponsor.
-                  </span>
-                </label>
-
-                <label className="flex items-start gap-3 p-2 rounded-lg hover:bg-slate-50 cursor-pointer transition-colors">
-                  <input
-                    type="checkbox"
-                    checked={requiredConsents.d}
-                    onChange={() => handleRequiredToggle('d')}
-                    className="mt-1 w-5 h-5 text-[#1d42c9] rounded border-gray-300 focus:ring-[#1d42c9] cursor-pointer shrink-0"
-                  />
-                  <span className="text-sm text-gray-800">
-                    <strong>(d)</strong> I am <strong>18 or older</strong>, or I am the{' '}
-                    <strong>parent / guardian</strong> giving consent on behalf of a minor.
-                  </span>
-                </label>
-
-                <label className="flex items-start gap-3 p-2 rounded-lg hover:bg-slate-50 cursor-pointer transition-colors">
-                  <input
-                    type="checkbox"
-                    checked={requiredConsents.e}
-                    onChange={() => handleRequiredToggle('e')}
-                    className="mt-1 w-5 h-5 text-[#1d42c9] rounded border-gray-300 focus:ring-[#1d42c9] cursor-pointer shrink-0"
-                  />
-                  <span className="text-sm text-gray-800">
-                    <strong>(e)</strong> I agree to receive service communications (results,
-                    appointment updates) by phone, SMS, email or WhatsApp.
-                  </span>
-                </label>
+              <div className="space-y-2.5 pl-3 ml-2 border-l-2 border-[#1e3a6e]/15 text-sm text-gray-800">
+                <p>
+                  <strong>(a)</strong> I have read and understood this Notice and Request for
+                  Consent.
+                </p>
+                <p>
+                  <strong>(b)</strong> I consent to U4RAD Technologies and its brand{' '}
+                  <strong>XRAi Digital</strong> collecting and Processing my personal and health
+                  data for the purposes in Section 2, <strong>except</strong> research and
+                  internal marketing, which need my separate consent below.
+                </p>
+                <p>
+                  <strong>(c)</strong> I understand that <strong>if my test is sponsored</strong> by
+                  an employer or insurer, my result will be shared with that sponsor.
+                </p>
+                <p>
+                  <strong>(d)</strong> I am <strong>18 or older</strong>, or I am the{' '}
+                  <strong>parent / guardian</strong> giving consent on behalf of a minor.
+                </p>
+                <p>
+                  <strong>(e)</strong> I agree to receive service communications (results,
+                  appointment updates) by phone, SMS, email or WhatsApp.
+                </p>
               </div>
             </div>
 
@@ -909,7 +900,7 @@ const ConsentNoticeModal = ({ isOpen, onClose, onConsentAgreed, initialConsents 
                     className="mt-1 w-5 h-5 text-[#1d42c9] rounded border-gray-300 focus:ring-[#1d42c9] cursor-pointer shrink-0"
                   />
                   <span className="text-sm text-gray-800">
-                    <strong>(h) Offers:</strong> <strong>XRAi Digital may use my data only for internal marketing</strong> of test discounts and offers.
+                    <strong>(h) Promotions & Offers:</strong> <strong>XRAi Digital may use my data only for internal marketing</strong> of test discounts and offers.
                     My data will NOT be shared with any third party for marketing.
                   </span>
                 </label>
@@ -940,13 +931,12 @@ const ConsentNoticeModal = ({ isOpen, onClose, onConsentAgreed, initialConsents 
 
               {!allRequiredChecked ? (
                 <p className="text-xs text-red-600 font-medium">
-                  Please tick all required boxes (a) to (e) to continue (or click &ldquo;I Agree
-                  (Auto-Select Required)&rdquo; above).
+                  Please tick &ldquo;I Agree to items (a) to (e) below&rdquo; to continue.
                 </p>
               ) : (
                 <p className="text-xs text-emerald-600 font-medium flex items-center justify-center gap-1">
                   <CheckCircle2 className="w-4 h-4" />
-                  All required consent boxes are selected. Click &ldquo;I Agree and Continue&rdquo; to
+                  Required consent items (a) to (e) are selected. Click &ldquo;I Agree and Continue&rdquo; to
                   proceed.
                 </p>
               )}
