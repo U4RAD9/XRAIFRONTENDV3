@@ -58,9 +58,31 @@ function PartnerProfilesTab({
       billing_email: p.billing_email || '',
       payment_terms: p.payment_terms || '15 Days',
       invoice_prefix: p.invoice_prefix || 'U4RAD/X',
+      is_active: p.is_active !== false,
       notes: p.notes || '',
     };
   }
+
+  const handleToggleClientActive = async (profile) => {
+    const nextState = profile.is_active === false;
+    setSyncBanner(null);
+    try {
+      await axios.patch(`${ENDPOINTS.PARTNER_PROFILES}${profile.id}/`, {
+        user: profile.user,
+        is_active: nextState,
+      });
+      setSyncBanner({
+        type: 'success',
+        text: `${profile.company_name || profile.partner_username} marked ${nextState ? 'Active (visible for billing)' : 'Inactive (hidden from invoice dropdown)'}.`,
+      });
+      onProfilesChanged();
+    } catch (err) {
+      setSyncBanner({
+        type: 'error',
+        text: err?.response?.data?.Message || 'Failed to update client status.',
+      });
+    }
+  };
 
   React.useEffect(() => {
     if (initialEditProfile) {
@@ -242,7 +264,18 @@ function PartnerProfilesTab({
                 return (
                   <tr key={p.id} className="hover:bg-slate-50/70 transition-colors">
                     <td className="px-4 py-3">
-                      <div className="font-bold text-slate-900">{p.company_name || p.partner_full_name}</div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-slate-900">{p.company_name || p.partner_full_name}</span>
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                            p.is_active !== false
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                              : 'bg-slate-100 text-slate-600 border-slate-300'
+                          }`}
+                        >
+                          {p.is_active !== false ? 'Active' : 'Inactive'}
+                        </span>
+                      </div>
                       <div className="text-[11px] text-slate-500">
                         @{p.partner_username} &bull; {p.partner_mobile || 'No phone'}
                       </div>
@@ -281,7 +314,18 @@ function PartnerProfilesTab({
                         {(p.service_rates || []).filter((r) => r.is_active).length} rules
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="px-4 py-3 text-right whitespace-nowrap space-x-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handleToggleClientActive(p)}
+                        className={`px-2.5 py-1.5 rounded-lg font-semibold transition-colors cursor-pointer border ${
+                          p.is_active !== false
+                            ? 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
+                            : 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
+                        }`}
+                      >
+                        {p.is_active !== false ? 'Set Inactive' : 'Set Active'}
+                      </button>
                       <button
                         onClick={() => openEditModal(p)}
                         className="px-3 py-1.5 rounded-lg bg-[#233560] text-white font-semibold hover:bg-[#1a284b] transition-colors cursor-pointer"
@@ -461,7 +505,20 @@ function PartnerProfilesTab({
                   </label>
                 </div>
 
-                <div className="flex justify-end">
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setFormState({ ...formState, is_active: !formState.is_active })}
+                    className={`px-4 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
+                      formState.is_active
+                        ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
+                        : 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
+                    }`}
+                  >
+                    <i className={`fas ${formState.is_active ? 'fa-toggle-on text-emerald-600' : 'fa-toggle-off text-rose-500'} mr-1.5`} />
+                    Client Status: {formState.is_active ? 'Active (Included in Invoice Dropdown)' : 'Inactive (Hidden from Invoice Dropdown)'}
+                  </button>
+
                   <button
                     type="submit"
                     disabled={saving}

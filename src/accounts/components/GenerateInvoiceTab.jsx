@@ -90,7 +90,7 @@ function GenerateInvoiceTab({
 }) {
   const defaults = getMonthRangeDefaults();
   const [selectedPartnerId, setSelectedPartnerId] = useState('');
-  const [dateFilterMode, setDateFilterMode] = useState('all'); // 'all' | 'this_month' | 'custom'
+  const [dateFilterMode, setDateFilterMode] = useState('this_month'); // 'this_month' | 'custom' | 'all'
   const [fromDate, setFromDate] = useState(defaults.from);
   const [toDate, setToDate] = useState(defaults.to);
   const [pricingMode, setPricingMode] = useState('booking_net_amount');
@@ -123,9 +123,19 @@ function GenerateInvoiceTab({
   const [submitting, setSubmitting] = useState(false);
   const [banner, setBanner] = useState(null);
 
-  const selectedProfile = (partnerProfiles || []).find(
+  const activePartnerProfiles = (partnerProfiles || []).filter((p) => p.is_active !== false);
+  const selectedProfile = activePartnerProfiles.find(
     (p) => String(p.id) === String(selectedPartnerId)
   );
+
+  useEffect(() => {
+    if (selectedPartnerId && !selectedProfile) {
+      setSelectedPartnerId('');
+      setCasesData(null);
+      setSelectedBookingIds([]);
+      setLineItems([]);
+    }
+  }, [selectedPartnerId, selectedProfile]);
 
   const syncLinesFromBookingSelection = useCallback((casesList, nextSelectedIds, mode, periodLabel) => {
     const autoLines = buildGroupedLinesFromSelected(casesList, nextSelectedIds, mode, periodLabel);
@@ -149,7 +159,10 @@ function GenerateInvoiceTab({
         partner_id: selectedPartnerId,
         include_billed: includeBilled ? 'true' : 'false',
       };
-      if (dateFilterMode === 'custom' && fromDate && toDate) {
+      if (dateFilterMode === 'this_month') {
+        reqParams.from_date = defaults.from;
+        reqParams.to_date = defaults.to;
+      } else if (dateFilterMode === 'custom' && fromDate && toDate) {
         reqParams.from_date = fromDate;
         reqParams.to_date = toDate;
       }
@@ -282,13 +295,17 @@ function GenerateInvoiceTab({
         .map((c) => c.date)
         .sort();
       const effectiveFrom =
-        dateFilterMode === 'custom'
-          ? fromDate
-          : selectedDates[0] || casesData?.suggested_period_from || meta.invoice_date;
+        dateFilterMode === 'this_month'
+          ? defaults.from
+          : dateFilterMode === 'custom'
+            ? fromDate
+            : selectedDates[0] || casesData?.suggested_period_from || meta.invoice_date;
       const effectiveTo =
-        dateFilterMode === 'custom'
-          ? toDate
-          : selectedDates[selectedDates.length - 1] || casesData?.suggested_period_to || meta.invoice_date;
+        dateFilterMode === 'this_month'
+          ? defaults.to
+          : dateFilterMode === 'custom'
+            ? toDate
+            : selectedDates[selectedDates.length - 1] || casesData?.suggested_period_to || meta.invoice_date;
 
       const payload = {
         partner_id: Number(selectedPartnerId),
@@ -379,14 +396,14 @@ function GenerateInvoiceTab({
 
         <div className="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
           <div className="md:col-span-2">
-            <label className="block text-xs font-bold text-slate-700 mb-1">Client / Partner *</label>
+            <label className="block text-xs font-bold text-slate-700 mb-1">Active Client / Partner *</label>
             <select
               value={selectedPartnerId}
               onChange={(e) => setSelectedPartnerId(e.target.value)}
               className="w-full px-3 py-2.5 text-xs border border-slate-200 rounded-xl bg-white focus:ring-2 focus:ring-[#00acc1] outline-none font-semibold"
             >
-              <option value="">-- Select Partner Account --</option>
-              {(partnerProfiles || []).map((p) => (
+              <option value="">-- Select Active Partner Account --</option>
+              {activePartnerProfiles.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.company_name || p.partner_full_name} (@{p.partner_username})
                 </option>
@@ -396,18 +413,18 @@ function GenerateInvoiceTab({
 
           <div className="md:col-span-2 flex flex-wrap items-end gap-2">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Billing Date Scope</label>
+              <label className="block text-xs font-bold text-slate-700 mb-1">Billing Period Scope</label>
               <div className="inline-flex rounded-xl bg-slate-100 p-1 text-[11px] font-bold">
                 <button
                   type="button"
-                  onClick={() => setDateFilterMode('all')}
+                  onClick={() => setDateFilterMode('this_month')}
                   className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
-                    dateFilterMode === 'all'
+                    dateFilterMode === 'this_month'
                       ? 'bg-[#233560] text-white'
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  All Unbilled Dates
+                  Current Month
                 </button>
                 <button
                   type="button"
@@ -419,6 +436,17 @@ function GenerateInvoiceTab({
                   }`}
                 >
                   Custom Period
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDateFilterMode('all')}
+                  className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
+                    dateFilterMode === 'all'
+                      ? 'bg-slate-700 text-white'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  All Dates
                 </button>
               </div>
             </div>

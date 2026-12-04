@@ -13,8 +13,14 @@ function unwrapList(data) {
   return [];
 }
 
+function getCurrentMonthStr() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+}
+
 function AccountsDashboard() {
   const [activeTab, setActiveTab] = useState('generate');
+  const [summaryScope, setSummaryScope] = useState('current_month'); // 'current_month' | 'all_time'
   const [summary, setSummary] = useState({
     total_partners: 0,
     unbilled_completed_cases: 0,
@@ -33,8 +39,9 @@ function AccountsDashboard() {
 
   const loadDashboardData = useCallback(async () => {
     setLoadError('');
+    const sumParams = summaryScope === 'current_month' ? { month: getCurrentMonthStr() } : {};
     const results = await Promise.allSettled([
-      axios.get(ENDPOINTS.ACCOUNTS_SUMMARY),
+      axios.get(ENDPOINTS.ACCOUNTS_SUMMARY, { params: sumParams }),
       axios.get(ENDPOINTS.PARTNER_PROFILES, { params: { page_size: 200 } }),
       axios.get(ENDPOINTS.SERVICE_GROUPS, { params: { page_size: 200 } }),
       axios.get(ENDPOINTS.SERVICES, { params: { page_size: 500 } }),
@@ -66,7 +73,7 @@ function AccountsDashboard() {
     if (errors.length > 0) {
       setLoadError(`Could not load billing data (${errors.join(' | ')}). Ensure backend migrations (python manage.py migrate) and server restart are complete.`);
     }
-  }, []);
+  }, [summaryScope]);
 
   useEffect(() => {
     loadDashboardData();
@@ -130,12 +137,34 @@ function AccountsDashboard() {
             Generate U4RAD monthly partner invoices from all active X-Ray / ECG &amp; diagnostic cases, manage encrypted PAN/GST details, and track payments.
           </p>
         </div>
-        <button
-          onClick={triggerRefresh}
-          className="self-start sm:self-auto px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 shadow-xs cursor-pointer"
-        >
-          <i className="fas fa-sync-alt mr-1.5 text-[#00acc1]" /> Refresh Data
-        </button>
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <div className="inline-flex rounded-xl bg-slate-100 p-1 text-[11px] font-bold border border-slate-200">
+            <button
+              type="button"
+              onClick={() => setSummaryScope('current_month')}
+              className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
+                summaryScope === 'current_month' ? 'bg-[#233560] text-white' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Current Month
+            </button>
+            <button
+              type="button"
+              onClick={() => setSummaryScope('all_time')}
+              className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
+                summaryScope === 'all_time' ? 'bg-[#00acc1] text-white' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              All Time
+            </button>
+          </div>
+          <button
+            onClick={triggerRefresh}
+            className="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 shadow-xs cursor-pointer"
+          >
+            <i className="fas fa-sync-alt mr-1.5 text-[#00acc1]" /> Refresh Data
+          </button>
+        </div>
       </div>
 
       {/* KPI Cards */}

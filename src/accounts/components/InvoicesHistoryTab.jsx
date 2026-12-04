@@ -11,10 +11,17 @@ const STATUS_BADGES = {
   CANCELLED: 'bg-rose-50 text-rose-700 border-rose-200',
 };
 
+function getCurrentMonthStr() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+}
+
 function InvoicesHistoryTab({ refreshTrigger, onDataChanged }) {
   const [invoices, setInvoices] = useState([]);
   const [loading, setLoading] = useState(false);
   const [statusFilter, setStatusFilter] = useState('ALL');
+  const [showAllHistory, setShowAllHistory] = useState(false);
+  const [selectedMonth, setSelectedMonth] = useState(getCurrentMonthStr);
   const [searchQuery, setSearchQuery] = useState('');
   const [paymentModalInv, setPaymentModalInv] = useState(null);
   const [payForm, setPayForm] = useState({ paid_amount: '', status: 'PAID', paid_date: '', payment_reference: '', notes: '' });
@@ -25,6 +32,7 @@ function InvoicesHistoryTab({ refreshTrigger, onDataChanged }) {
     setLoading(true);
     try {
       const params = { status: statusFilter };
+      if (!showAllHistory && selectedMonth) params.month = selectedMonth;
       if (searchQuery.trim()) params.search = searchQuery.trim();
       const res = await axios.get(ENDPOINTS.ACCOUNTS_INVOICES, { params });
       setInvoices(res.data?.results || []);
@@ -33,7 +41,7 @@ function InvoicesHistoryTab({ refreshTrigger, onDataChanged }) {
     } finally {
       setLoading(false);
     }
-  }, [statusFilter, searchQuery]);
+  }, [statusFilter, showAllHistory, selectedMonth, searchQuery]);
 
   useEffect(() => {
     loadInvoices();
@@ -130,15 +138,50 @@ function InvoicesHistoryTab({ refreshTrigger, onDataChanged }) {
           ))}
         </div>
 
-        <div className="relative w-full lg:w-72">
-          <i className="fas fa-search text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search invoice no, buyer, UTR..."
-            className="w-full pl-8 pr-3 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#00acc1]"
-          />
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-xl bg-slate-100 p-1 text-[11px] font-bold">
+            <button
+              type="button"
+              onClick={() => {
+                setShowAllHistory(false);
+                if (!selectedMonth) setSelectedMonth(getCurrentMonthStr());
+              }}
+              className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
+                !showAllHistory ? 'bg-[#00acc1] text-white' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Month Filter
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowAllHistory(true)}
+              className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
+                showAllHistory ? 'bg-[#233560] text-white' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              All History
+            </button>
+          </div>
+
+          {!showAllHistory && (
+            <input
+              type="month"
+              value={selectedMonth}
+              onChange={(e) => setSelectedMonth(e.target.value)}
+              className="px-3 py-1.5 text-xs border border-slate-200 rounded-xl font-semibold text-slate-700"
+            />
+          )}
+
+          <div className="relative w-full sm:w-64">
+            <i className="fas fa-search text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search invoice no, buyer, UTR..."
+              className="w-full pl-8 pr-3 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#00acc1]"
+            />
+          </div>
         </div>
       </div>
 
