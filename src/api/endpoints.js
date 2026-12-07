@@ -79,4 +79,5 @@ export const ENDPOINTS = {
     ACCOUNTS_BILLABLE_CASES: '/accounts/billable-cases',
     ACCOUNTS_INVOICES: '/accounts/invoices/',
     ACCOUNTS_INVOICE_DETAIL: (id) => `/accounts/invoices/${id}/`,
+    ACCOUNTS_INVOICE_CASES: (id) => `/accounts/invoices/${id}/cases/`,
 };

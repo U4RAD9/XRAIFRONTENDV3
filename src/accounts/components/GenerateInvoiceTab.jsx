@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import axios from '../../api/axiosInstance';
 import { ENDPOINTS } from '../../api/endpoints';
 import { generateU4radInvoicePdf, formatInrNumber } from '../utils/generateU4radInvoicePdf';
+import { exportBilledPatients } from '../utils/exportBilledPatients';
 
 function getMonthRangeDefaults() {
   const now = new Date();
@@ -277,6 +278,20 @@ function GenerateInvoiceTab({
   const allCases = casesData?.cases || [];
   const unbilledCount = allCases.filter((c) => !c.already_billed).length;
   const allUnbilledSelected = unbilledCount > 0 && selectedBookingIds.length === unbilledCount;
+  const selectedCasesForExport = allCases.filter((c) => selectedBookingIds.includes(c.booking_id));
+
+  const handleExportSelected = (format) => {
+    const exported = exportBilledPatients({
+      cases: selectedCasesForExport,
+      invoiceNumber: meta.invoice_number,
+      buyerName: selectedProfile?.company_name || casesData?.partner?.name || '',
+      pricingMode,
+      format,
+    });
+    if (!exported) {
+      setBanner({ type: 'error', text: 'Select at least one patient case to download the patient list.' });
+    }
+  };
 
   const handleGenerate = async (saveStatus) => {
     if (!selectedPartnerId) {
@@ -527,7 +542,7 @@ function GenerateInvoiceTab({
               </p>
             </div>
             {unbilledCount > 0 && (
-              <div className="flex gap-2 text-xs">
+              <div className="flex flex-wrap gap-2 text-xs">
                 <button
                   type="button"
                   onClick={() => toggleSelectAllUnbilled(true)}
@@ -541,6 +556,24 @@ function GenerateInvoiceTab({
                   className="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 font-semibold hover:bg-slate-200 cursor-pointer"
                 >
                   Clear Selection
+                </button>
+                <button
+                  type="button"
+                  disabled={selectedCasesForExport.length === 0}
+                  onClick={() => handleExportSelected('xlsx')}
+                  title="Download selected patients as Excel (.xlsx)"
+                  className="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold hover:bg-emerald-100 disabled:opacity-40 cursor-pointer"
+                >
+                  <i className="fas fa-file-excel mr-1" /> Excel
+                </button>
+                <button
+                  type="button"
+                  disabled={selectedCasesForExport.length === 0}
+                  onClick={() => handleExportSelected('csv')}
+                  title="Download selected patients as CSV (.csv)"
+                  className="px-3 py-1.5 rounded-lg bg-sky-50 text-sky-800 border border-sky-200 font-bold hover:bg-sky-100 disabled:opacity-40 cursor-pointer"
+                >
+                  <i className="fas fa-file-csv mr-1" /> CSV
                 </button>
               </div>
             )}
@@ -874,6 +907,26 @@ function GenerateInvoiceTab({
               </div>
 
               <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={selectedCasesForExport.length === 0}
+                  onClick={() => handleExportSelected('xlsx')}
+                  title="Download selected patients Excel (.xlsx)"
+                  className="px-3.5 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800 hover:bg-emerald-100 disabled:opacity-50 cursor-pointer"
+                >
+                  <i className="fas fa-file-excel mr-1.5" />
+                  Download Excel
+                </button>
+                <button
+                  type="button"
+                  disabled={selectedCasesForExport.length === 0}
+                  onClick={() => handleExportSelected('csv')}
+                  title="Download selected patients CSV (.csv)"
+                  className="px-3.5 py-2.5 rounded-xl bg-sky-50 border border-sky-200 text-xs font-bold text-sky-800 hover:bg-sky-100 disabled:opacity-50 cursor-pointer"
+                >
+                  <i className="fas fa-file-csv mr-1.5" />
+                  Download CSV
+                </button>
                 <button
                   type="button"
                   disabled={submitting || lineItems.length === 0}

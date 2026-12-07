@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import axios from '../../api/axiosInstance';
 import { ENDPOINTS } from '../../api/endpoints';
 import { generateU4radInvoicePdf, formatInrNumber } from '../utils/generateU4radInvoicePdf';
+import { exportBilledPatients } from '../utils/exportBilledPatients';
 
 const STATUS_BADGES = {
   DRAFT: 'bg-slate-100 text-slate-700 border-slate-200',
@@ -26,6 +27,7 @@ function InvoicesHistoryTab({ refreshTrigger, onDataChanged }) {
   const [paymentModalInv, setPaymentModalInv] = useState(null);
   const [payForm, setPayForm] = useState({ paid_amount: '', status: 'PAID', paid_date: '', payment_reference: '', notes: '' });
   const [savingPay, setSavingPay] = useState(false);
+  const [exportingId, setExportingId] = useState(null);
   const [banner, setBanner] = useState(null);
 
   const loadInvoices = useCallback(async () => {
@@ -104,6 +106,30 @@ function InvoicesHistoryTab({ refreshTrigger, onDataChanged }) {
       } catch (err) {
         setBanner({ type: 'error', text: err?.response?.data?.Message || 'Could not cancel invoice.' });
       }
+    }
+  };
+
+  const handleExportInvoiceCases = async (inv, format) => {
+    setExportingId(`${inv.id}-${format}`);
+    setBanner(null);
+    try {
+      const res = await axios.get(ENDPOINTS.ACCOUNTS_INVOICE_CASES(inv.id));
+      const cases = res.data?.cases || [];
+      if (cases.length === 0) {
+        setBanner({ type: 'error', text: `Invoice ${inv.invoice_number} has no linked patient cases to export.` });
+        return;
+      }
+      exportBilledPatients({
+        cases,
+        invoiceNumber: res.data?.invoice_number || inv.invoice_number,
+        buyerName: res.data?.buyer_name || inv.buyer_name || '',
+        pricingMode: 'partner_rate',
+        format,
+      });
+    } catch (err) {
+      setBanner({ type: 'error', text: err?.response?.data?.Message || 'Could not export billed patient list.' });
+    } finally {
+      setExportingId(null);
     }
   };
 
@@ -251,6 +277,24 @@ function InvoicesHistoryTab({ refreshTrigger, onDataChanged }) {
                       title="Download official U4RAD Invoice PDF"
                     >
                       <i className="fas fa-file-pdf mr-1" /> PDF
+                    </button>
+                    <button
+                      type="button"
+                      disabled={exportingId === `${inv.id}-xlsx`}
+                      onClick={() => handleExportInvoiceCases(inv, 'xlsx')}
+                      className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold hover:bg-emerald-100 disabled:opacity-50 cursor-pointer"
+                      title="Download Billed Patient List Excel (.xlsx)"
+                    >
+                      <i className="fas fa-file-excel mr-1" /> {exportingId === `${inv.id}-xlsx` ? '...' : 'Excel'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={exportingId === `${inv.id}-csv`}
+                      onClick={() => handleExportInvoiceCases(inv, 'csv')}
+                      className="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-800 border border-sky-200 font-semibold hover:bg-sky-100 disabled:opacity-50 cursor-pointer"
+                      title="Download Billed Patient List CSV (.csv)"
+                    >
+                      <i className="fas fa-file-csv mr-1" /> {exportingId === `${inv.id}-csv` ? '...' : 'CSV'}
                     </button>
                     <button
                       onClick={() => openPaymentModal(inv)}
