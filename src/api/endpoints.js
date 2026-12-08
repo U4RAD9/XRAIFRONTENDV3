@@ -76,6 +76,7 @@ export const ENDPOINTS = {
     PARTNER_SYNC: '/partner-profiles/sync-partners/',
     PARTNER_SERVICE_RATES: '/partner-service-rates/',
     ACCOUNTS_SUMMARY: '/accounts/summary',
+    ACCOUNTS_BILLABLE_PARTNERS: '/accounts/billable-partners',
     ACCOUNTS_BILLABLE_CASES: '/accounts/billable-cases',
     ACCOUNTS_INVOICES: '/accounts/invoices/',
     ACCOUNTS_INVOICE_DETAIL: (id) => `/accounts/invoices/${id}/`,

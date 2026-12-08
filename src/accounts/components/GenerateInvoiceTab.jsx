@@ -91,12 +91,16 @@ function GenerateInvoiceTab({
 }) {
   const defaults = getMonthRangeDefaults();
   const [selectedPartnerId, setSelectedPartnerId] = useState('');
+  const [selectedLocationId, setSelectedLocationId] = useState('');
   const [dateFilterMode, setDateFilterMode] = useState('this_month'); // 'this_month' | 'custom' | 'all'
   const [fromDate, setFromDate] = useState(defaults.from);
   const [toDate, setToDate] = useState(defaults.to);
   const [pricingMode, setPricingMode] = useState('booking_net_amount');
   const [includeBilled, setIncludeBilled] = useState(false);
 
+  const [loadingPartners, setLoadingPartners] = useState(false);
+  const [billablePartners, setBillablePartners] = useState([]);
+  const [availableLocations, setAvailableLocations] = useState([]);
   const [loadingCases, setLoadingCases] = useState(false);
   const [casesData, setCasesData] = useState(null);
   const [selectedBookingIds, setSelectedBookingIds] = useState([]);
@@ -125,18 +129,71 @@ function GenerateInvoiceTab({
   const [banner, setBanner] = useState(null);
 
   const activePartnerProfiles = (partnerProfiles || []).filter((p) => p.is_active !== false);
-  const selectedProfile = activePartnerProfiles.find(
-    (p) => String(p.id) === String(selectedPartnerId)
-  );
+  const selectedProfile =
+    billablePartners.find((p) => String(p.id) === String(selectedPartnerId)) ||
+    activePartnerProfiles.find((p) => String(p.id) === String(selectedPartnerId));
+
+  const buildFilterParams = useCallback(() => {
+    const params = {
+      include_billed: includeBilled ? 'true' : 'false',
+    };
+    if (dateFilterMode === 'this_month') {
+      params.from_date = defaults.from;
+      params.to_date = defaults.to;
+    } else if (dateFilterMode === 'custom' && fromDate && toDate) {
+      params.from_date = fromDate;
+      params.to_date = toDate;
+    }
+    if (selectedLocationId) {
+      params.location_id = selectedLocationId;
+    }
+    return params;
+  }, [dateFilterMode, defaults.from, defaults.to, fromDate, toDate, includeBilled, selectedLocationId]);
+
+  const fetchBillablePartners = useCallback(async () => {
+    if (dateFilterMode === 'custom') {
+      if (!fromDate || !toDate) return;
+      if (fromDate > toDate) {
+        setBanner({ type: 'error', text: 'Period From date cannot be after Period To date.' });
+        setBillablePartners([]);
+        setAvailableLocations([]);
+        return;
+      }
+    }
+    setLoadingPartners(true);
+    try {
+      const res = await axios.get(ENDPOINTS.ACCOUNTS_BILLABLE_PARTNERS, {
+        params: buildFilterParams(),
+      });
+      const nextPartners = res.data?.partners || [];
+      const nextLocations = res.data?.locations || [];
+      setBillablePartners(nextPartners);
+      setAvailableLocations(nextLocations);
+      if (
+        selectedLocationId &&
+        !nextLocations.some((l) => String(l.location_id) === String(selectedLocationId))
+      ) {
+        setSelectedLocationId('');
+      }
+      if (
+        selectedPartnerId &&
+        !nextPartners.some((p) => String(p.id) === String(selectedPartnerId))
+      ) {
+        setSelectedPartnerId('');
+        setCasesData(null);
+        setSelectedBookingIds([]);
+        setLineItems([]);
+      }
+    } catch {
+      setBillablePartners([]);
+    } finally {
+      setLoadingPartners(false);
+    }
+  }, [dateFilterMode, fromDate, toDate, buildFilterParams, selectedLocationId, selectedPartnerId]);
 
   useEffect(() => {
-    if (selectedPartnerId && !selectedProfile) {
-      setSelectedPartnerId('');
-      setCasesData(null);
-      setSelectedBookingIds([]);
-      setLineItems([]);
-    }
-  }, [selectedPartnerId, selectedProfile]);
+    fetchBillablePartners();
+  }, [dateFilterMode, fromDate, toDate, selectedLocationId, includeBilled, partnerProfiles]);
 
   const syncLinesFromBookingSelection = useCallback((casesList, nextSelectedIds, mode, periodLabel) => {
     const autoLines = buildGroupedLinesFromSelected(casesList, nextSelectedIds, mode, periodLabel);
@@ -153,20 +210,16 @@ function GenerateInvoiceTab({
       setLineItems([]);
       return;
     }
+    if (dateFilterMode === 'custom' && (!fromDate || !toDate || fromDate > toDate)) {
+      return;
+    }
     setLoadingCases(true);
     setBanner(null);
     try {
       const reqParams = {
         partner_id: selectedPartnerId,
-        include_billed: includeBilled ? 'true' : 'false',
+        ...buildFilterParams(),
       };
-      if (dateFilterMode === 'this_month') {
-        reqParams.from_date = defaults.from;
-        reqParams.to_date = defaults.to;
-      } else if (dateFilterMode === 'custom' && fromDate && toDate) {
-        reqParams.from_date = fromDate;
-        reqParams.to_date = toDate;
-      }
       const res = await axios.get(ENDPOINTS.ACCOUNTS_BILLABLE_CASES, {
         params: reqParams,
       });
@@ -198,13 +251,13 @@ function GenerateInvoiceTab({
     } finally {
       setLoadingCases(false);
     }
-  }, [selectedPartnerId, dateFilterMode, fromDate, toDate, includeBilled, pricingMode]);
+  }, [selectedPartnerId, dateFilterMode, fromDate, toDate, buildFilterParams, pricingMode]);
 
   useEffect(() => {
     if (selectedPartnerId) {
       fetchBillableCases();
     }
-  }, [selectedPartnerId, dateFilterMode, fromDate, toDate, includeBilled]);
+  }, [selectedPartnerId, dateFilterMode, fromDate, toDate, selectedLocationId, includeBilled]);
 
   const toggleBookingSelection = (bookingId) => {
     const exists = selectedBookingIds.includes(bookingId);
@@ -364,6 +417,7 @@ function GenerateInvoiceTab({
         text: `Invoice ${createdInv?.invoice_number} saved${saveStatus === 'ISSUED' ? ' & PDF downloaded' : ' as Draft'}!`,
       });
       onInvoiceCreated();
+      fetchBillablePartners();
       fetchBillableCases();
     } catch (err) {
       setBanner({
@@ -389,13 +443,13 @@ function GenerateInvoiceTab({
         </div>
       )}
 
-      {/* Step 1: Select Partner & Billing Period */}
+      {/* Step 1: Select Billing Period, Location & Partner */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-sm font-bold text-[#233560]">1. Select Client (Partner) &amp; Billing Period</h2>
+            <h2 className="text-sm font-bold text-[#233560]">1. Select Billing Period, Location &amp; Client (Partner)</h2>
             <p className="text-[11px] text-slate-500">
-              All active Partner patient bookings (Pending, Completed, Paid &amp; Unpaid) in this period load for billing below.
+              Only active partners with cases in the selected period and location appear in the dropdown below.
             </p>
           </div>
           <label className="flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
@@ -409,24 +463,8 @@ function GenerateInvoiceTab({
           </label>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
-          <div className="md:col-span-2">
-            <label className="block text-xs font-bold text-slate-700 mb-1">Active Client / Partner *</label>
-            <select
-              value={selectedPartnerId}
-              onChange={(e) => setSelectedPartnerId(e.target.value)}
-              className="w-full px-3 py-2.5 text-xs border border-slate-200 rounded-xl bg-white focus:ring-2 focus:ring-[#00acc1] outline-none font-semibold"
-            >
-              <option value="">-- Select Active Partner Account --</option>
-              {activePartnerProfiles.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.company_name || p.partner_full_name} (@{p.partner_username})
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="md:col-span-2 flex flex-wrap items-end gap-2">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+          <div className="md:col-span-5 flex flex-wrap items-end gap-2">
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">Billing Period Scope</label>
               <div className="inline-flex rounded-xl bg-slate-100 p-1 text-[11px] font-bold">
@@ -468,7 +506,7 @@ function GenerateInvoiceTab({
 
             {dateFilterMode === 'custom' && (
               <>
-                <div className="flex-1 min-w-[130px]">
+                <div className="flex-1 min-w-[125px]">
                   <label className="block text-xs font-bold text-slate-700 mb-1">Period From *</label>
                   <input
                     type="date"
@@ -477,7 +515,7 @@ function GenerateInvoiceTab({
                     className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl"
                   />
                 </div>
-                <div className="flex-1 min-w-[130px]">
+                <div className="flex-1 min-w-[125px]">
                   <label className="block text-xs font-bold text-slate-700 mb-1">Period To *</label>
                   <input
                     type="date"
@@ -488,6 +526,49 @@ function GenerateInvoiceTab({
                 </div>
               </>
             )}
+          </div>
+
+          <div className="md:col-span-3">
+            <label className="block text-xs font-bold text-slate-700 mb-1">
+              Location Filter ({availableLocations.length})
+            </label>
+            <select
+              value={selectedLocationId}
+              onChange={(e) => setSelectedLocationId(e.target.value)}
+              className="w-full px-3 py-2.5 text-xs border border-slate-200 rounded-xl bg-white focus:ring-2 focus:ring-[#00acc1] outline-none font-semibold"
+            >
+              <option value="">All Locations</option>
+              {availableLocations.map((loc) => (
+                <option key={loc.location_id} value={loc.location_id}>
+                  {loc.location_name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="md:col-span-4">
+            <label className="block text-xs font-bold text-slate-700 mb-1">
+              Active Client / Partner ({loadingPartners ? '...' : billablePartners.length}) *
+            </label>
+            <select
+              value={selectedPartnerId}
+              onChange={(e) => setSelectedPartnerId(e.target.value)}
+              disabled={loadingPartners}
+              className="w-full px-3 py-2.5 text-xs border border-slate-200 rounded-xl bg-white focus:ring-2 focus:ring-[#00acc1] outline-none font-semibold disabled:opacity-60"
+            >
+              <option value="">
+                {loadingPartners
+                  ? 'Loading partners with cases...'
+                  : billablePartners.length === 0
+                    ? '-- No partners have cases in selected period/location --'
+                    : '-- Select Partner With Cases --'}
+              </option>
+              {billablePartners.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.company_name || p.partner_full_name} (@{p.partner_username}) — {p.cases_count} {p.cases_count === 1 ? 'case' : 'cases'}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
 
@@ -595,6 +676,7 @@ function GenerateInvoiceTab({
                   <th className="px-3 py-2.5 text-left">ID</th>
                   <th className="px-3 py-2.5 text-left">Date</th>
                   <th className="px-3 py-2.5 text-left">Patient Name</th>
+                  <th className="px-3 py-2.5 text-left">Location</th>
                   <th className="px-3 py-2.5 text-left">Services</th>
                   <th className="px-3 py-2.5 text-center">Case Status</th>
                   <th className="px-3 py-2.5 text-center">Payment Status</th>
@@ -606,8 +688,8 @@ function GenerateInvoiceTab({
               <tbody className="divide-y divide-slate-100">
                 {allCases.length === 0 ? (
                   <tr>
-                    <td colSpan={10} className="px-4 py-8 text-center text-slate-400">
-                      No billable patient cases found for this partner in the selected date range.
+                    <td colSpan={11} className="px-4 py-8 text-center text-slate-400">
+                      No billable patient cases found for this partner in the selected period / location.
                     </td>
                   </tr>
                 ) : (
@@ -630,6 +712,7 @@ function GenerateInvoiceTab({
                         <td className="px-3 py-2 font-mono text-[11px]">#{c.booking_id}</td>
                         <td className="px-3 py-2 whitespace-nowrap">{c.date}</td>
                         <td className="px-3 py-2 font-bold text-slate-800">{c.patient_name}</td>
+                        <td className="px-3 py-2 text-slate-600">{c.location || 'N/A'}</td>
                         <td className="px-3 py-2 text-slate-600">{c.services}</td>
                         <td className="px-3 py-2 text-center">
                           <span
