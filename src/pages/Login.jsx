@@ -38,98 +38,110 @@ function Login() {
     }
 
     setLoading(true);
+    let normalErrorMsg = '';
 
-    // 1) Try CampManager login first
     try {
-      const campRes = await axios.post(ENDPOINTS.CAMPMANAGER_LOGIN, {
-        email: formData.MobileNumber,
-        password: formData.MPIN,
-      });
+      // 1) Try XRAi Normal Login first
+      try {
+        const res = await axiosInstance.post(ENDPOINTS.LOGIN, formData);
+        if (res.data.Success === true) {
+          sessionStorage.setItem('Token', res.data.Token);
+          sessionStorage.setItem('UserName', res.data.UserName);
+          sessionStorage.setItem('FullName', res.data.FullName);
+          sessionStorage.setItem('UserType', res.data.UserType);
+          sessionStorage.setItem('UserID', res.data.UserID);
+          sessionStorage.setItem('Age', res.data.Age || '');
+          sessionStorage.setItem('Gender', res.data.Gender || '');
+          sessionStorage.setItem('MobileNumber', res.data.MobileNumber || res.data.UserName || '');
 
-      const campData = campRes.data;
-
-      if (campData && campData.success === true && campData.token) {
-        sessionStorage.setItem('Token', campData.token);
-        sessionStorage.setItem('UserName', campData.email || formData.MobileNumber);
-        sessionStorage.setItem('FullName', campData.name || '');
-        sessionStorage.setItem('UserID', String(campData.user_id || ''));
-        sessionStorage.setItem('ClientID', campData.client_id || '');
-        sessionStorage.setItem('Email', campData.email || '');
-        sessionStorage.setItem('ContactNumber', campData.contact_number || '');
-        sessionStorage.setItem('Groups', JSON.stringify(campData.groups || []));
-        // Keep UserType as ChannelPartner for route guard
-        sessionStorage.setItem('UserType', 'ChannelPartner');
-        // Also persist for dashboard display
-        sessionStorage.setItem('ChannelDashboard', campData.dashboard || '/channel-partner/dashboard');
-        sessionStorage.setItem('MobileNumber', campData.contact_number || campData.email || formData.MobileNumber);
-
-        const groups = campData.groups || [];
-        setLoading(false);
-        if (groups.includes('ChannelPartner')) {
-          navigate('/channel-partner/dashboard', { replace: true });
-        } else if (campData.dashboard) {
-          navigate(campData.dashboard, { replace: true });
-        } else {
-          navigate('/channel-partner/dashboard', { replace: true });
+          const uType = (res.data.UserType || '').toLowerCase();
+          // Only persist in localStorage for native mobile APK stability; on Web, clean any legacy tokens
+          const isNative = typeof window !== 'undefined' && Boolean(window.Capacitor?.isNativePlatform?.());
+          if (isNative && uType === 'technician') {
+            localStorage.setItem('Token', res.data.Token);
+            localStorage.setItem('UserName', res.data.UserName);
+            localStorage.setItem('FullName', res.data.FullName || '');
+            localStorage.setItem('UserType', res.data.UserType);
+            localStorage.setItem('UserID', String(res.data.UserID || ''));
+          } else {
+            localStorage.removeItem('Token');
+            localStorage.removeItem('UserType');
+          }
+          if (uType === "admin") {
+            navigate('/admin/dashboard', { replace: true });
+          } else if (uType === "superadmin") {
+            navigate('/superadmin/dashboard', { replace: true });
+          } else if (uType === "consultant admin" || uType === "consultantadmin" || uType === "consultant_admin") {
+            navigate('/consultant-admin', { replace: true });
+          } else if (uType === "technician admin" || uType === "technicianadmin" || uType === "technician_admin") {
+            navigate('/technician-admin/dashboard', { replace: true });
+          } else if (uType === "accounts" || uType === "accounts admin" || uType === "accountsadmin" || uType === "accounts_admin") {
+            navigate('/accounts/dashboard', { replace: true });
+          } else if (uType === "consultant") {
+            navigate('/consultant/exam', { replace: true });
+          } else if (uType === "partner") {
+            navigate('/partner/dashboard', { replace: true });
+          } else if (uType === "technician") {
+            navigate('/technician/dashboard', { replace: true });
+          } else {
+            navigate('/patient/dashboard', { replace: true });
+          }
+          return;
         }
-        return;
+        normalErrorMsg = res.data.message || res.data.Message || '';
+      } catch (err) {
+        if (err?.response?.status === 403) {
+          alert(err?.response?.data?.message || err?.response?.data?.Message || "Account is inactive.");
+          return;
+        }
+        normalErrorMsg = err?.response?.data?.message || err?.response?.data?.Message || '';
       }
-    } catch (campErr) {
-      // CampManager login did not succeed / not exist -> fallback to normal login
-      // console.debug('CampManager login failed, falling back', campErr);
-    }
 
-    // 2) Fallback: existing normal login flow
-    try {
-      const res = await axiosInstance.post(ENDPOINTS.LOGIN, formData);
-      if (res.data.Success === true) {
-        sessionStorage.setItem('Token', res.data.Token);
-        sessionStorage.setItem('UserName', res.data.UserName);
-        sessionStorage.setItem('FullName', res.data.FullName);
-        sessionStorage.setItem('UserType', res.data.UserType);
-        sessionStorage.setItem('UserID', res.data.UserID);
-        sessionStorage.setItem('Age', res.data.Age || '');
-        sessionStorage.setItem('Gender', res.data.Gender || '');
-        sessionStorage.setItem('MobileNumber', res.data.MobileNumber || res.data.UserName || '');
+      // 2) Fallback: Try CampManager Login
+      let campErrorMsg = '';
+      try {
+        const campRes = await axios.post(ENDPOINTS.CAMPMANAGER_LOGIN, {
+          email: formData.MobileNumber,
+          password: formData.MPIN,
+        });
 
-        const uType = (res.data.UserType || '').toLowerCase();
-        // Only persist in localStorage for native mobile APK stability; on Web, clean any legacy tokens
-        const isNative = typeof window !== 'undefined' && Boolean(window.Capacitor?.isNativePlatform?.());
-        if (isNative && uType === 'technician') {
-          localStorage.setItem('Token', res.data.Token);
-          localStorage.setItem('UserName', res.data.UserName);
-          localStorage.setItem('FullName', res.data.FullName || '');
-          localStorage.setItem('UserType', res.data.UserType);
-          localStorage.setItem('UserID', String(res.data.UserID || ''));
-        } else {
-          localStorage.removeItem('Token');
-          localStorage.removeItem('UserType');
+        const campData = campRes.data;
+
+        if (campData && campData.success === true && campData.token) {
+          sessionStorage.setItem('Token', campData.token);
+          sessionStorage.setItem('UserName', campData.email || formData.MobileNumber);
+          sessionStorage.setItem('FullName', campData.name || '');
+          sessionStorage.setItem('UserID', String(campData.user_id || ''));
+          sessionStorage.setItem('ClientID', campData.client_id || '');
+          sessionStorage.setItem('Email', campData.email || '');
+          sessionStorage.setItem('ContactNumber', campData.contact_number || '');
+          sessionStorage.setItem('Groups', JSON.stringify(campData.groups || []));
+          // Keep UserType as ChannelPartner for route guard
+          sessionStorage.setItem('UserType', 'ChannelPartner');
+          // Also persist for dashboard display
+          sessionStorage.setItem('ChannelDashboard', campData.dashboard || '/channel-partner/dashboard');
+          sessionStorage.setItem('MobileNumber', campData.contact_number || campData.email || formData.MobileNumber);
+
+          const groups = campData.groups || [];
+          if (groups.includes('ChannelPartner')) {
+            navigate('/channel-partner/dashboard', { replace: true });
+          } else if (campData.dashboard) {
+            navigate(campData.dashboard, { replace: true });
+          } else {
+            navigate('/channel-partner/dashboard', { replace: true });
+          }
+          return;
         }
-        if (uType === "admin") {
-          navigate('/admin/dashboard', { replace: true });
-        } else if (uType === "superadmin") {
-          navigate('/superadmin/dashboard', { replace: true });
-        } else if (uType === "consultant admin" || uType === "consultantadmin" || uType === "consultant_admin") {
-          navigate('/consultant-admin', { replace: true });
-        } else if (uType === "technician admin" || uType === "technicianadmin" || uType === "technician_admin") {
-          navigate('/technician-admin/dashboard', { replace: true });
-        } else if (uType === "accounts" || uType === "accounts admin" || uType === "accountsadmin" || uType === "accounts_admin") {
-          navigate('/accounts/dashboard', { replace: true });
-        } else if (uType === "consultant") {
-          navigate('/consultant/exam', { replace: true });
-        } else if (uType === "partner") {
-          navigate('/partner/dashboard', { replace: true });
-        } else if (uType === "technician") {
-          navigate('/technician/dashboard', { replace: true });
-        } else {
-          navigate('/patient/dashboard', { replace: true });
-        }
-      } else {
-        alert(res.data.message || res.data.Message || "Login failed. Please check credentials.");
+        campErrorMsg = campData?.message || campData?.Message || '';
+      } catch (campErr) {
+        campErrorMsg = campErr?.response?.data?.message || campErr?.response?.data?.detail || campErr?.response?.data?.error || '';
       }
-    } catch (err) {
-      const msg = err?.response?.data?.message || err?.response?.data?.Message || "Error logging in";
-      alert(msg);
+
+      const isNotRegisteredOnXrai = normalErrorMsg.toLowerCase().includes('not registered');
+      alert(
+        (isNotRegisteredOnXrai ? (campErrorMsg || normalErrorMsg) : (normalErrorMsg || campErrorMsg)) ||
+        "Login failed. Please check credentials."
+      );
     } finally {
       setLoading(false);
     }
