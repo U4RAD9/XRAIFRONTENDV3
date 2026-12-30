@@ -3,6 +3,7 @@ import axiosInstance from '../../api/axiosInstance';
 import { ENDPOINTS } from '../../api/endpoints';
 import Pagination from '../../components/Pagination';
 import BookingMapTracking from '../../components/BookingMapTracking';
+import BookingFiltersBar, { EMPTY_BOOKING_FILTERS } from '../components/BookingFiltersBar';
 
 function AdminDashboard() {
   const [bookings, setBookings] = useState([]);
@@ -31,9 +32,33 @@ function AdminDashboard() {
     setShowTrackingModal(true);
   };
   
-  // Date state initialized to empty to show all-time stats by default
-  const [fromDate, setFromDate] = useState('');
-  const [toDate, setToDate] = useState('');
+  // Filter state initialized empty to show all-time data by default
+  const [filters, setFilters] = useState(EMPTY_BOOKING_FILTERS);
+
+  const handleFilterChange = (key, value) => {
+    setFilters((prev) => ({ ...prev, [key]: value }));
+    setCurrentPage(1);
+  };
+
+  const handleBatchFilterChange = (partial) => {
+    setFilters((prev) => ({ ...prev, ...partial }));
+    setCurrentPage(1);
+  };
+
+  const handleResetFilters = () => {
+    setFilters(EMPTY_BOOKING_FILTERS);
+    setSearchTerm('');
+    setDebouncedSearch('');
+    setCurrentPage(1);
+  };
+
+  const toggleStatusCardFilter = (statusVal) => {
+    setFilters((prev) => ({
+      ...prev,
+      status: prev.status === statusVal ? '' : statusVal,
+    }));
+    setCurrentPage(1);
+  };
 
   useEffect(() => {
     const handler = setTimeout(() => {
@@ -45,15 +70,46 @@ function AdminDashboard() {
 
   useEffect(() => {
     fetchStats();
-  }, [fromDate, toDate]);
+  }, [
+    filters.fromDate,
+    filters.toDate,
+    filters.technicianId,
+    filters.userType,
+    filters.locationId,
+    filters.paymentStatus,
+    filters.paymentMethod,
+    filters.serviceGroupId,
+    debouncedSearch,
+  ]);
 
   useEffect(() => {
     fetchBookings();
-  }, [fromDate, toDate, currentPage, debouncedSearch]);
+  }, [filters, currentPage, debouncedSearch]);
+
+  const buildFilterParams = (includePaginationAndStatus = true) => {
+    const params = {};
+    if (filters.fromDate) params.FromDate = filters.fromDate;
+    if (filters.toDate) params.ToDate = filters.toDate;
+    if (filters.technicianId) params.technician_id = filters.technicianId;
+    if (filters.userType) params.user_type = filters.userType;
+    if (filters.locationId) params.location_id = filters.locationId;
+    if (filters.paymentStatus) params.payment_status = filters.paymentStatus;
+    if (filters.paymentMethod) params.payment_method = filters.paymentMethod;
+    if (filters.serviceGroupId) params.service_group_id = filters.serviceGroupId;
+    if (debouncedSearch) params.search = debouncedSearch;
+
+    if (includePaginationAndStatus) {
+      params.page = currentPage;
+      if (filters.status) params.status = filters.status;
+    }
+    return params;
+  };
 
   const fetchStats = async () => {
     try {
-      const res = await axiosInstance.get(`${ENDPOINTS.DASHBOARD_STATS}?FromDate=${fromDate}&ToDate=${toDate}`);
+      const res = await axiosInstance.get(ENDPOINTS.DASHBOARD_STATS, {
+        params: buildFilterParams(false),
+      });
       if (res.data.Success) {
         setStats(res.data.result);
       }
@@ -66,7 +122,7 @@ function AdminDashboard() {
     setLoadingBookings(true);
     try {
       const res = await axiosInstance.get(ENDPOINTS.ALL_BOOKINGS, {
-        params: { page: currentPage, search: debouncedSearch, date: fromDate } // date can be passed if supported by backend
+        params: buildFilterParams(true),
       });
       const data = res.data.results || res.data.result || res.data;
       if (res.data.total_pages) {
@@ -108,32 +164,24 @@ function AdminDashboard() {
   return (
     <div className="space-y-6">
       
-      {/* Date Filters */}
-      <div className="flex justify-end gap-4 mb-4">
-        <div>
-          <label className="block text-xs font-semibold text-gray-500 mb-1">From Date</label>
-          <input 
-            type="date" 
-            value={fromDate}
-            onChange={(e) => setFromDate(e.target.value)}
-            className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#00acc1]"
-          />
-        </div>
-        <div>
-          <label className="block text-xs font-semibold text-gray-500 mb-1">To Date</label>
-          <input 
-            type="date" 
-            value={toDate}
-            onChange={(e) => setToDate(e.target.value)}
-            className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#00acc1]"
-          />
-        </div>
-      </div>
+      {/* Filters Bar */}
+      <BookingFiltersBar
+        filters={filters}
+        onFilterChange={handleFilterChange}
+        onBatchFilterChange={handleBatchFilterChange}
+        onReset={handleResetFilters}
+      />
 
-      {/* Metrics Grid */}
+      {/* Metrics Grid (click a card to filter bookings by status) */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         
-        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 flex items-center justify-between">
+        <button
+          type="button"
+          onClick={() => toggleStatusCardFilter('Pending')}
+          className={`text-left bg-white rounded-xl shadow-sm p-4 flex items-center justify-between transition-all cursor-pointer border ${
+            filters.status === 'Pending' ? 'border-orange-500 ring-2 ring-orange-200' : 'border-gray-100 hover:border-orange-200'
+          }`}
+        >
           <div>
             <p className="text-xs font-bold text-gray-500 uppercase tracking-wide">Booking Pending</p>
             <h3 className="text-2xl font-bold text-gray-800 mt-1">{stats.PendingBookings}</h3>
@@ -141,9 +189,15 @@ function AdminDashboard() {
           <div className="w-10 h-10 rounded-lg bg-orange-100 flex items-center justify-center text-orange-600">
             <i className="fas fa-clock"></i>
           </div>
-        </div>
+        </button>
 
-        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 flex items-center justify-between">
+        <button
+          type="button"
+          onClick={() => toggleStatusCardFilter('Booked')}
+          className={`text-left bg-white rounded-xl shadow-sm p-4 flex items-center justify-between transition-all cursor-pointer border ${
+            filters.status === 'Booked' ? 'border-blue-500 ring-2 ring-blue-200' : 'border-gray-100 hover:border-blue-200'
+          }`}
+        >
           <div>
             <p className="text-xs font-bold text-gray-500 uppercase tracking-wide">Confirmed</p>
             <h3 className="text-2xl font-bold text-gray-800 mt-1">{stats.ConfirmedBookings}</h3>
@@ -151,9 +205,15 @@ function AdminDashboard() {
           <div className="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center text-blue-600">
             <i className="fas fa-check-circle"></i>
           </div>
-        </div>
+        </button>
 
-        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 flex items-center justify-between">
+        <button
+          type="button"
+          onClick={() => toggleStatusCardFilter('In Progress')}
+          className={`text-left bg-white rounded-xl shadow-sm p-4 flex items-center justify-between transition-all cursor-pointer border ${
+            filters.status === 'In Progress' ? 'border-purple-500 ring-2 ring-purple-200' : 'border-gray-100 hover:border-purple-200'
+          }`}
+        >
           <div>
             <p className="text-xs font-bold text-gray-500 uppercase tracking-wide">In Progress</p>
             <h3 className="text-2xl font-bold text-gray-800 mt-1">{stats.BookingInProgress}</h3>
@@ -161,9 +221,15 @@ function AdminDashboard() {
           <div className="w-10 h-10 rounded-lg bg-purple-100 flex items-center justify-center text-purple-600">
             <i className="fas fa-spinner"></i>
           </div>
-        </div>
+        </button>
 
-        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 flex items-center justify-between">
+        <button
+          type="button"
+          onClick={() => toggleStatusCardFilter('Completed')}
+          className={`text-left bg-white rounded-xl shadow-sm p-4 flex items-center justify-between transition-all cursor-pointer border ${
+            filters.status === 'Completed' ? 'border-green-500 ring-2 ring-green-200' : 'border-gray-100 hover:border-green-200'
+          }`}
+        >
           <div>
             <p className="text-xs font-bold text-gray-500 uppercase tracking-wide">Performed</p>
             <h3 className="text-2xl font-bold text-gray-800 mt-1">{stats.BookingPerformed}</h3>
@@ -171,7 +237,7 @@ function AdminDashboard() {
           <div className="w-10 h-10 rounded-lg bg-green-100 flex items-center justify-center text-green-600">
             <i className="fas fa-clipboard-check"></i>
           </div>
-        </div>
+        </button>
 
       </div>
 
@@ -227,7 +293,12 @@ function AdminDashboard() {
                       <div className="font-bold text-gray-800">{booking.patientName}</div>
                       <div className="text-xs text-gray-500 mt-1"><i className="fas fa-phone-alt mr-1"></i> {booking.phoneNo}</div>
                     </td>
-                    <td className="py-4 px-6 text-sm">{booking.address || 'N/A'}</td>
+                    <td className="py-4 px-6 text-sm">
+                      <div>{booking.address || 'N/A'}</div>
+                      {booking.locationName && booking.locationName !== 'N/A' && (
+                        <div className="text-xs text-[#00acc1] font-semibold mt-0.5">{booking.locationName}</div>
+                      )}
+                    </td>
                     <td className="py-4 px-6">
                       <div className="font-bold text-gray-800">₹{booking.amount}</div>
                       <div className="text-xs text-gray-500 mt-1">{booking.paymentMethod}</div>

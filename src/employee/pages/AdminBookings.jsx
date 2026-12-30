@@ -5,6 +5,7 @@ import { ENDPOINTS } from '../../api/endpoints';
 import Pagination from '../../components/Pagination';
 import { generateInvoice } from '../../utils/generateInvoice';
 import BookingMapTracking from '../../components/BookingMapTracking';
+import BookingFiltersBar, { EMPTY_BOOKING_FILTERS } from '../components/BookingFiltersBar';
 
 const mediaBaseURL = axiosInstance.defaults.baseURL.replace('/api', '/media');
 
@@ -34,8 +35,26 @@ function AdminBookings() {
   });
 
   const [bookings, setBookings] = useState([]);
+  const [filters, setFilters] = useState(EMPTY_BOOKING_FILTERS);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+
+  const handleFilterChange = (key, value) => {
+    setFilters((prev) => ({ ...prev, [key]: value }));
+    setCurrentPage(1);
+  };
+
+  const handleBatchFilterChange = (partial) => {
+    setFilters((prev) => ({ ...prev, ...partial }));
+    setCurrentPage(1);
+  };
+
+  const handleResetFilters = () => {
+    setFilters(EMPTY_BOOKING_FILTERS);
+    setGlobalSearch('');
+    setDebouncedSearch('');
+    setCurrentPage(1);
+  };
 
   useEffect(() => {
     const handler = setTimeout(() => {
@@ -47,13 +66,25 @@ function AdminBookings() {
 
   useEffect(() => {
     fetchBookings();
-  }, [currentPage, debouncedSearch]);
+  }, [currentPage, debouncedSearch, filters]);
 
   const fetchBookings = async () => {
     try {
-      const response = await axiosInstance.get(ENDPOINTS.ALL_BOOKINGS, {
-        params: { page: currentPage, search: debouncedSearch }
-      });
+      const params = {
+        page: currentPage,
+        search: debouncedSearch,
+      };
+      if (filters.fromDate) params.from_date = filters.fromDate;
+      if (filters.toDate) params.to_date = filters.toDate;
+      if (filters.status) params.status = filters.status;
+      if (filters.technicianId) params.technician_id = filters.technicianId;
+      if (filters.userType) params.user_type = filters.userType;
+      if (filters.locationId) params.location_id = filters.locationId;
+      if (filters.paymentStatus) params.payment_status = filters.paymentStatus;
+      if (filters.paymentMethod) params.payment_method = filters.paymentMethod;
+      if (filters.serviceGroupId) params.service_group_id = filters.serviceGroupId;
+
+      const response = await axiosInstance.get(ENDPOINTS.ALL_BOOKINGS, { params });
       let data = response.data.result || response.data.results;
       if (response.data.total_pages) {
         setTotalPages(response.data.total_pages);
@@ -151,20 +182,17 @@ function AdminBookings() {
   ];
 
   return (
-    <div className='w-full'>
-      {/* Top Row with Global Search */}
-      <div className="flex justify-start items-center mb-6">
-        <div className="relative w-64">
-          <input 
-            type="text" 
-            placeholder="Search bookings..." 
-            value={globalSearch}
-            onChange={handleGlobalSearch}
-            className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded focus:outline-none focus:border-[#00acc1]"
-          />
-          <i className="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
-        </div>
-      </div>
+    <div className='w-full space-y-5'>
+      {/* Server-side Filters Bar & Global Search */}
+      <BookingFiltersBar
+        filters={filters}
+        onFilterChange={handleFilterChange}
+        onBatchFilterChange={handleBatchFilterChange}
+        onReset={handleResetFilters}
+        searchValue={globalSearch}
+        onSearchChange={setGlobalSearch}
+        searchPlaceholder="Search bookings..."
+      />
 
       {/* Table */}
       <div className="bg-white shadow-lg rounded-xl border border-gray-100 overflow-hidden">

@@ -108,6 +108,37 @@ function TechnicianEditBooking() {
     loadData();
   }, [id]);
 
+  const fetchPriceForService = async (locationId, serviceId, groupId) => {
+    if (serviceId && groupId) {
+      try {
+        const response = await axiosInstance.get(ENDPOINTS.GET_PRICE, {
+          params: { location_id: locationId || '', service_id: serviceId, group_id: groupId }
+        });
+        if (response.data && response.data.Price !== undefined) {
+          setCurrentService(prev => ({
+            ...prev,
+            price: response.data.Price,
+            netPayable: response.data.Price
+          }));
+        }
+      } catch (err) {
+        console.error("Error fetching price:", err);
+      }
+    }
+  };
+
+  const handleServiceGroupChange = (e) => {
+    setCurrentService({ ...currentService, service: e.target.value, bodyPart: '', price: '', netPayable: '' });
+  };
+
+  const handleBodyPartChange = (e) => {
+    const bpId = e.target.value;
+    setCurrentService(prev => ({ ...prev, bodyPart: bpId, price: '', netPayable: '' }));
+    if (bpId) {
+      fetchPriceForService(selectedLocation, bpId, currentService.service);
+    }
+  };
+
   const handleAddService = () => {
     if (currentService.service && currentService.bodyPart) {
       const groupObj = apiServiceGroups.find(g => g.service_group_id?.toString() === currentService.service.toString());
@@ -328,7 +359,7 @@ function TechnicianEditBooking() {
             <label className="block text-xs font-semibold text-gray-600 mb-1 text-center uppercase">Service</label>
             <select
               value={currentService.service}
-              onChange={(e) => setCurrentService({ ...currentService, service: e.target.value, bodyPart: '' })}
+              onChange={handleServiceGroupChange}
               className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:border-[#00acc1] bg-white"
             >
               <option value="">-- Please Select Service --</option>
@@ -341,7 +372,7 @@ function TechnicianEditBooking() {
             <label className="block text-xs font-semibold text-gray-600 mb-1 text-center md:text-left uppercase">Body Part</label>
             <select
               value={currentService.bodyPart}
-              onChange={(e) => setCurrentService({ ...currentService, bodyPart: e.target.value })}
+              onChange={handleBodyPartChange}
               className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:border-[#00acc1] bg-white"
               disabled={!currentService.service}
             >
@@ -358,8 +389,8 @@ function TechnicianEditBooking() {
             <input
               type="number"
               value={currentService.price}
-              onChange={(e) => setCurrentService({ ...currentService, price: e.target.value })}
-              className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:border-[#00acc1] bg-white"
+              readOnly
+              className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none bg-gray-50 text-gray-500 cursor-not-allowed"
             />
           </div>
           <div className="col-span-12 md:col-span-3">
@@ -367,8 +398,8 @@ function TechnicianEditBooking() {
             <input
               type="number"
               value={currentService.netPayable}
-              onChange={(e) => setCurrentService({ ...currentService, netPayable: e.target.value })}
-              className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:border-[#00acc1] bg-white"
+              readOnly
+              className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none bg-gray-50 text-gray-500 cursor-not-allowed"
             />
           </div>
           <div className="col-span-12 md:col-span-1">

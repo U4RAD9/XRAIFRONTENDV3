@@ -5,12 +5,8 @@ import ConsentNoticeModal from '../components/ConsentNoticeModal';
 
 function Registration() {
   const [formData, setFormData] = useState({
-    MobileNumber: '',
-    MPIN: '',
     FullName: '',
-    Email: '',
-    Gender: '',
-    Age: ''
+    MobileNumber: ''
   });
   const [loading, setLoading] = useState(false);
   const [otpSent, setOtpSent] = useState(false);
@@ -48,8 +44,8 @@ function Registration() {
 
   const handleSendOtp = async (e) => {
     e.preventDefault();
-    if (!formData.MobileNumber || !formData.MPIN) {
-      alert("Please enter mobile number and password.");
+    if (!formData.FullName.trim() || !formData.MobileNumber.trim()) {
+      alert("Please enter your full name and phone number.");
       return;
     }
 
@@ -60,7 +56,7 @@ function Registration() {
 
     setLoading(true);
     try {
-      const res = await axiosInstance.post('/auth/send_otp', { mobile: formData.MobileNumber });
+      const res = await axiosInstance.post('/auth/send_otp', { mobile: formData.MobileNumber.trim() });
       if (res.data.StatusCode === true) {
         alert(res.data.Message);
         setOtpSent(true);
@@ -77,29 +73,27 @@ function Registration() {
 
   const handleVerifyAndSignup = async (e) => {
     e.preventDefault();
+    if (!formData.FullName.trim() || !formData.MobileNumber.trim()) {
+      alert("Please enter your full name and phone number.");
+      return;
+    }
     if (!otp) {
       alert("Please enter OTP.");
       return;
     }
 
-    if (formData.Age) {
-      const ageNum = parseInt(formData.Age, 10);
-      if (isNaN(ageNum) || ageNum < 1 || ageNum > 120) {
-        alert("Please enter a valid age between 1 and 120.");
-        return;
-      }
-    }
-
     setLoading(true);
     try {
-      const verifyRes = await axiosInstance.post('/auth/verify_otp', { mobile: formData.MobileNumber, otp });
+      const mobileClean = formData.MobileNumber.trim();
+      const verifyRes = await axiosInstance.post('/auth/verify_otp', { mobile: mobileClean, otp });
 
       const isOtpValid = verifyRes.data === true || verifyRes.data?.Success === true || verifyRes.data?.StatusCode === true;
       const verificationToken = verifyRes.data?.verification_token || null;
 
       if (isOtpValid) {
         const signupPayload = {
-          ...formData,
+          FullName: formData.FullName.trim(),
+          MobileNumber: mobileClean,
           otp,
           verification_token: verificationToken,
           consentRecord: {
@@ -110,7 +104,7 @@ function Registration() {
         const signupRes = await axiosInstance.post('/auth/signup', signupPayload);
 
         if (signupRes.data?.Success === true) {
-          alert("Registration successful! Please login.");
+          alert("Registration successful! Please login with OTP.");
           navigate('/login', { replace: true });
         } else {
           alert(signupRes.data?.Message || "Registration failed.");
@@ -139,42 +133,30 @@ function Registration() {
           </div>
 
           <form className="space-y-4">
-            <div className="flex flex-col md:flex-row gap-4">
-              <div className="flex-1">
-                <label className="block text-sm font-semibold text-gray-700 mb-1">Phone Number *</label>
-                <input type="text" name="MobileNumber" placeholder="Mobile Number" value={formData.MobileNumber} onChange={handleChange} className="w-full border border-[#b2ebf2] rounded-xl px-4 py-3 focus:outline-none focus:border-[#00acc1]" />
-              </div>
-              <div className="flex-1">
-                <label className="block text-sm font-semibold text-gray-700 mb-1">Password *</label>
-                <input type="password" name="MPIN" placeholder="Password" value={formData.MPIN} onChange={handleChange} className="w-full border border-[#b2ebf2] rounded-xl px-4 py-3 focus:outline-none focus:border-[#00acc1]" />
-              </div>
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-1">Full Name *</label>
+              <input
+                type="text"
+                name="FullName"
+                required
+                placeholder="Enter your full name"
+                value={formData.FullName}
+                onChange={handleChange}
+                className="w-full border border-[#b2ebf2] rounded-xl px-4 py-3 focus:outline-none focus:border-[#00acc1]"
+              />
             </div>
 
-            <div className="flex flex-col md:flex-row gap-4">
-              <div className="flex-1">
-                <label className="block text-sm font-semibold text-gray-700 mb-1">Full Name</label>
-                <input type="text" name="FullName" placeholder="Full Name" value={formData.FullName} onChange={handleChange} className="w-full border border-[#b2ebf2] rounded-xl px-4 py-3 focus:outline-none focus:border-[#00acc1]" />
-              </div>
-              <div className="flex-1">
-                <label className="block text-sm font-semibold text-gray-700 mb-1">Email</label>
-                <input type="email" name="Email" placeholder="Email" value={formData.Email} onChange={handleChange} className="w-full border border-[#b2ebf2] rounded-xl px-4 py-3 focus:outline-none focus:border-[#00acc1]" />
-              </div>
-            </div>
-
-            <div className="flex flex-col md:flex-row gap-4">
-              <div className="flex-1">
-                <label className="block text-sm font-semibold text-gray-700 mb-1">Gender</label>
-                <select name="Gender" value={formData.Gender} onChange={handleChange} className="w-full border border-[#b2ebf2] rounded-xl px-4 py-3 focus:outline-none focus:border-[#00acc1] bg-white">
-                  <option value="">-- Select Gender --</option>
-                  <option value="MALE">MALE</option>
-                  <option value="FEMALE">FEMALE</option>
-                  <option value="OTHER">OTHER</option>
-                </select>
-              </div>
-              <div className="flex-1">
-                <label className="block text-sm font-semibold text-gray-700 mb-1">Age</label>
-                <input type="number" name="Age" min="1" max="120" placeholder="Age (1-120)" value={formData.Age} onChange={handleChange} className="w-full border border-[#b2ebf2] rounded-xl px-4 py-3 focus:outline-none focus:border-[#00acc1]" />
-              </div>
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-1">Phone Number *</label>
+              <input
+                type="tel"
+                name="MobileNumber"
+                required
+                placeholder="Enter your 10-digit mobile number"
+                value={formData.MobileNumber}
+                onChange={handleChange}
+                className="w-full border border-[#b2ebf2] rounded-xl px-4 py-3 focus:outline-none focus:border-[#00acc1]"
+              />
             </div>
 
             {otpSent && (

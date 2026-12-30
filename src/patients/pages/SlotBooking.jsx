@@ -628,8 +628,7 @@ function SlotBooking() {
                 <input 
                   type="number"
                   value={currentService.price}
-                  onChange={(e) => setCurrentService({...currentService, price: e.target.value})}
-                  className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:border-[#00acc1] bg-gray-50"
+                  className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none bg-gray-50 text-gray-500 cursor-not-allowed"
                   readOnly
                 />
               </div>
@@ -638,8 +637,7 @@ function SlotBooking() {
                 <input 
                   type="number"
                   value={currentService.netPayable}
-                  onChange={(e) => setCurrentService({...currentService, netPayable: e.target.value})}
-                  className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:border-[#00acc1] bg-gray-50"
+                  className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none bg-gray-50 text-gray-500 cursor-not-allowed"
                   readOnly
                 />
               </div>

@@ -1,10 +1,10 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Swiper, SwiperSlide } from 'swiper/react';
-import { Navigation, Pagination, Autoplay } from 'swiper/modules';
-import 'swiper/css';
-import 'swiper/css/navigation';
-import 'swiper/css/pagination';
+// import { Swiper, SwiperSlide } from 'swiper/react';
+// import { Navigation, Pagination, Autoplay } from 'swiper/modules';
+// import 'swiper/css';
+// import 'swiper/css/navigation';
+// import 'swiper/css/pagination';
 
 function About() {
   return (
@@ -25,6 +25,18 @@ function About() {
 
       <div className="container mx-auto px-6">
         {/* Hero Image */}
+        <div className="mb-12 rounded-xl overflow-hidden shadow-lg bg-gradient-to-b from-slate-100 to-[#0057b8] flex justify-center">
+          <img
+            src="/Content/images/about-us-banner.webp"
+            alt="Hospital Quality X-Ray At Your Door - XRAi Digital"
+            width={940}
+            height={788}
+            decoding="async"
+            fetchPriority="high"
+            className="w-full max-w-4xl h-auto max-h-[540px] object-contain"
+          />
+        </div>
+        {/* Previous 3-image slideshow (kept commented for future use):
         <div className="relative mb-12 rounded-xl overflow-hidden shadow-lg">
           <Swiper
             modules={[Navigation, Pagination, Autoplay]}
@@ -44,6 +56,7 @@ function About() {
             </SwiperSlide>
           </Swiper>
         </div>
+        */}
 
         {/* Vision & Mission */}
         <div className="mb-20 mt-10">

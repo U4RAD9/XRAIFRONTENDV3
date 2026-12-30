@@ -546,7 +546,7 @@ function PartnerMakeBooking() {
                 type="number"
                 value={currentService.price}
                 readOnly
-                className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:border-[#00acc1] bg-gray-50 text-gray-500"
+                className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none bg-gray-50 text-gray-500 cursor-not-allowed"
               />
             </div>
             <div className="col-span-3">
@@ -555,7 +555,7 @@ function PartnerMakeBooking() {
                 type="number"
                 value={currentService.netPayable}
                 readOnly
-                className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:border-[#00acc1] bg-gray-50 text-gray-500"
+                className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none bg-gray-50 text-gray-500 cursor-not-allowed"
               />
             </div>
             <div className="col-span-1">
