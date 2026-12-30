@@ -36,9 +36,28 @@ const escapeHtml = (val) =>
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
 
+const cleanPrefillText = (val) => {
+  const s = String(val ?? '').trim();
+  if (!s || ['n/a', 'na', 'null', 'undefined', 'none', '-'].includes(s.toLowerCase())) {
+    return '';
+  }
+  return s;
+};
+
+const cleanPrefillContact = (val) => {
+  const digits = String(val ?? '').replace(/\D/g, '');
+  if (digits.length === 10) return digits;
+  if (digits.length === 12 && digits.startsWith('91')) return digits.slice(2);
+  return '';
+};
+
+const cleanPrefillEmail = (val) => {
+  const s = cleanPrefillText(val);
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s) ? s : '';
+};
+
 /**
- * Creates/updates a clean full-screen payment status modal so Razorpay's iframe can close
- * immediately while backend webhook confirmation completes.
+ * Creates/updates a full-screen confirmation modal above Razorpay's iframe layer.
  */
 function createPaymentStatusOverlay() {
   const existing = document.getElementById('xrai-razorpay-status-overlay');
@@ -47,7 +66,7 @@ function createPaymentStatusOverlay() {
   const overlay = document.createElement('div');
   overlay.id = 'xrai-razorpay-status-overlay';
   overlay.style.cssText =
-    'position:fixed;inset:0;z-index:2147483000;background:rgba(15,23,42,0.55);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px;font-family:system-ui,-apple-system,sans-serif;';
+    'position:fixed;inset:0;z-index:2147483647;background:rgba(15,23,42,0.62);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px;font-family:system-ui,-apple-system,sans-serif;';
 
   const card = document.createElement('div');
   card.style.cssText =
@@ -98,7 +117,7 @@ function createPaymentStatusOverlay() {
  * Polls backend booking payment status until Razorpay webhook settles payment_status='Paid'
  * (or 'Failed'), never trusting frontend checkout alone.
  */
-async function pollBookingPaymentUntilConfirmed(bookingId, maxAttempts = 15, intervalMs = 1500) {
+async function pollBookingPaymentUntilConfirmed(bookingId, maxAttempts = 8, intervalMs = 1200) {
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
     try {
       const statusRes = await axiosInstance.get(ENDPOINTS.PAYMENT_BOOKING_STATUS(bookingId));
@@ -280,9 +299,15 @@ export async function openRazorpayBookingCheckout({
       description: `${description} #${bookingId}`,
       order_id: orderData.order_id,
       prefill: {
-        name: prefill.name || sessionStorage.getItem('FullName') || '',
-        contact: prefill.contact || sessionStorage.getItem('MobileNumber') || '',
-        email: prefill.email || sessionStorage.getItem('Email') || '',
+        name: cleanPrefillText(prefill.name || sessionStorage.getItem('FullName')),
+        contact: cleanPrefillContact(prefill.contact || sessionStorage.getItem('MobileNumber')),
+        email: cleanPrefillEmail(prefill.email || sessionStorage.getItem('Email')),
+      },
+      method: {
+        card: true,
+        netbanking: true,
+        upi: true,
+        wallet: true,
       },
       notes: {
         booking_id: String(bookingId),
@@ -290,10 +315,9 @@ export async function openRazorpayBookingCheckout({
       theme: {
         color: '#00acc1',
       },
-      handler: (rzpResponse) => {
+      handler: async function (rzpResponse) {
         settled = true;
-        // Run async verification/polling non-blocking so Razorpay closes immediately
-        void handlePaymentResultAsync(rzpResponse);
+        await handlePaymentResultAsync(rzpResponse);
       },
       modal: {
         ondismiss: () => {
