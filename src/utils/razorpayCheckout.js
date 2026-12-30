@@ -329,7 +329,7 @@ export async function openRazorpayBookingCheckout({
     };
 
     rzpInstance = new window.Razorpay(options);
-    rzpInstance.on('payment.failed', (failureResp) => {
+    rzpInstance.on('payment.failed', async (failureResp) => {
       settled = true;
       try {
         if (typeof rzpInstance.close === 'function') rzpInstance.close();
@@ -338,7 +338,25 @@ export async function openRazorpayBookingCheckout({
         failureResp?.error?.description ||
         failureResp?.error?.reason ||
         'Payment failed. Please try again.';
-      if (onError) onError(errMsg);
+      // Sync failed attempt with backend from Razorpay order API
+      try {
+        await axiosInstance.get(ENDPOINTS.PAYMENT_BOOKING_STATUS(bookingId));
+      } catch (_) {}
+      const failModal = createPaymentStatusOverlay();
+      failModal.render({
+        mode: 'error',
+        title: 'Payment Failed',
+        subtitle: errMsg,
+        bookingId,
+        orderId: failureResp?.error?.metadata?.order_id || orderData.order_id,
+        paymentId: failureResp?.error?.metadata?.payment_id,
+        amountRupees: orderData.amount_rupees,
+        buttonText: 'Close',
+        onButtonClick: () => {
+          failModal.close();
+          if (onError) onError(errMsg);
+        },
+      });
     });
     rzpInstance.open();
   } catch (err) {
