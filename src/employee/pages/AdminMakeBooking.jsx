@@ -5,6 +5,7 @@ import axiosInstance from '../../api/axiosInstance';
 import { ENDPOINTS } from '../../api/endpoints';
 import Modal from '../components/Modal';
 import Pagination from '../../components/Pagination';
+import { openRazorpayBookingCheckout } from '../../utils/razorpayCheckout';
 
 function AdminMakeBooking() {
   const [viewMode, setViewMode] = useState('table');
@@ -290,14 +291,6 @@ function AdminMakeBooking() {
   };
 
   const handleCheckoutSubmit = async () => {
-    if (paymentMode === 'ONLINE') {
-      alert("Redirecting to payment page (placeholder)...");
-      setShowConsentModal(false);
-      setConsentChecked(false);
-      return;
-    }
-
-    // Pay At Home logic
     try {
       const payload = {
         patient_id: selectedPatientForBooking.id || selectedPatientForBooking.patient_id,
@@ -306,7 +299,7 @@ function AdminMakeBooking() {
         date: visitDate,
         address: bookingAddress,
         payment_method: paymentMode,
-        payment_status: 'Unpaid',
+        payment_status: paymentMode === 'ONLINE' ? 'Pending' : 'Unpaid',
         consent_given: consentChecked,
         gross_amount: calculateSubtotal(),
         amount: getNetTotal(),
@@ -327,6 +320,7 @@ function AdminMakeBooking() {
         : await axiosInstance.post(ENDPOINTS.SAVE_BOOKING, payload);
       if (response.data.Success === true) {
         const bookingId = response.data.BookingID;
+        if (bookingId) setCurrentBookingId(bookingId);
         
         // Upload Prescription if selected
         if (bookingId) {
@@ -348,6 +342,36 @@ function AdminMakeBooking() {
           await axiosInstance.post(`${ENDPOINTS.UPLOAD_IMAGE}/${bookingId}`, imgFormData, {
             headers: { 'Content-Type': 'multipart/form-data' }
           }).catch(err => console.error("Error uploading image:", err));
+        }
+
+        if (paymentMode === 'ONLINE') {
+          await openRazorpayBookingCheckout({
+            bookingId,
+            prefill: {
+              name: selectedPatientForBooking?.patient_name || '',
+              contact: selectedPatientForBooking?.alternate_mobile_number || '',
+              email: selectedPatientForBooking?.email || '',
+            },
+            onSuccess: () => {
+              alert("Payment & booking successful!");
+              setShowConsentModal(false);
+              setConsentChecked(false);
+              navigate('/admin/bookings');
+            },
+            onPending: () => {
+              alert(`Payment submitted for Booking #${bookingId}. Status will turn Paid automatically once Razorpay webhook confirms.`);
+              setShowConsentModal(false);
+              setConsentChecked(false);
+              navigate('/admin/bookings');
+            },
+            onDismiss: () => {
+              alert(`Payment cancelled. Booking #${bookingId} is saved as Pending.`);
+            },
+            onError: (msg) => {
+              alert(msg || "Online payment failed.");
+            },
+          });
+          return;
         }
 
         alert("Booking successful!");

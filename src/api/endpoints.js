@@ -28,6 +28,15 @@ export const ENDPOINTS = {
     UPDATE_BOOKING_STATUS: '/booking/update_booking_status',
     UPDATE_PAYMENT_STATUS: '/booking/update_payment_status',
 
+    // Razorpay & Wallet Payments
+    PAYMENT_CREATE_ORDER: '/payment/create_order',
+    PAYMENT_VERIFY: '/payment/verify',
+    PAYMENT_BOOKING_STATUS: (id) => `/payment/booking/${id}`,
+    WALLET_BALANCE: '/wallet/balance',
+    WALLET_CREATE_RECHARGE: '/wallet/create_recharge',
+    WALLET_VERIFY_RECHARGE: '/wallet/verify_recharge',
+    WALLET_PAY_BOOKING: '/wallet/pay_booking',
+
     // Rural Health (Channel Partner)
     RURAL_PACKAGES: 'https://cbackend.xraidigital.com/api/packages/',
     CBACKEND_SERVICES: 'https://cbackend.xraidigital.com/api/services/',
@@ -81,4 +90,9 @@ export const ENDPOINTS = {
     ACCOUNTS_INVOICES: '/accounts/invoices/',
     ACCOUNTS_INVOICE_DETAIL: (id) => `/accounts/invoices/${id}/`,
     ACCOUNTS_INVOICE_CASES: (id) => `/accounts/invoices/${id}/cases/`,
+
+    // Contact Us Submissions & Admin Operations Inbox
+    CONTACT_US_SUBMIT: '/contact-us/',
+    ADMIN_CONTACT_INQUIRIES: '/admin/contact-inquiries/',
+    ADMIN_CONTACT_INQUIRY_DETAIL: (id) => `/admin/contact-inquiries/${id}/`,
 };

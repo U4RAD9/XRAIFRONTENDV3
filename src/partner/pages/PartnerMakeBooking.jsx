@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import axiosInstance from '../../api/axiosInstance';
 import { ENDPOINTS } from '../../api/endpoints';
+import { openRazorpayBookingCheckout } from '../../utils/razorpayCheckout';
 
 function PartnerMakeBooking() {
   const location = useLocation();
@@ -43,6 +44,7 @@ function PartnerMakeBooking() {
   });
 
   const [showCartModal, setShowCartModal] = useState(false);
+  const [createdBookingId, setCreatedBookingId] = useState(null);
   const [apiOffers, setApiOffers] = useState([]);
   const [selectedOfferId, setSelectedOfferId] = useState('');
   const [discountAmount, setDiscountAmount] = useState(0);
@@ -260,13 +262,6 @@ function PartnerMakeBooking() {
   };
 
   const handleCheckoutSubmit = async () => {
-    if (paymentMode === 'ONLINE') {
-      alert("Redirecting to payment page (placeholder)...");
-      setShowConsentModal(false);
-      setConsentChecked(false);
-      return;
-    }
-
     try {
       const payload = {
         user_id: sessionStorage.getItem('UserID'),
@@ -276,7 +271,7 @@ function PartnerMakeBooking() {
         date: visitDate,
         address: bookingAddress,
         payment_method: paymentMode,
-        payment_status: 'Unpaid',
+        payment_status: paymentMode === 'ONLINE' ? 'Pending' : 'Unpaid',
         consent_given: consentChecked,
         gross_amount: calculateSubtotal(),
         amount: getNetTotal(),
@@ -286,9 +281,16 @@ function PartnerMakeBooking() {
         }))
       };
 
-      const response = await axiosInstance.post(ENDPOINTS.SAVE_BOOKING, payload);
+      if (createdBookingId) {
+        payload.booking_id = createdBookingId;
+      }
+
+      const response = createdBookingId
+        ? await axiosInstance.post(ENDPOINTS.UPDATE_BOOKING, payload)
+        : await axiosInstance.post(ENDPOINTS.SAVE_BOOKING, payload);
       if (response.data.Success === true) {
         const bookingId = response.data.BookingID;
+        if (bookingId) setCreatedBookingId(bookingId);
         
         if (prescriptionFile || capturedPhoto) {
           try {
@@ -306,6 +308,36 @@ function PartnerMakeBooking() {
           } catch (uploadErr) {
             console.error("Error uploading file:", uploadErr);
           }
+        }
+
+        if (paymentMode === 'ONLINE') {
+          await openRazorpayBookingCheckout({
+            bookingId,
+            prefill: {
+              name: selectedPatientForBooking?.patient_name || sessionStorage.getItem('FullName') || '',
+              contact: selectedPatientForBooking?.alternate_mobile_number || sessionStorage.getItem('MobileNumber') || '',
+              email: selectedPatientForBooking?.email || '',
+            },
+            onSuccess: () => {
+              alert("Payment & booking successful!");
+              setShowConsentModal(false);
+              setConsentChecked(false);
+              navigate(-1);
+            },
+            onPending: () => {
+              alert(`Payment submitted for Booking #${bookingId}. Status will turn Paid automatically once Razorpay confirms.`);
+              setShowConsentModal(false);
+              setConsentChecked(false);
+              navigate(-1);
+            },
+            onDismiss: () => {
+              alert(`Payment cancelled. Booking #${bookingId} is saved as Pending — click Checkout again to retry.`);
+            },
+            onError: (msg) => {
+              alert(msg || "Online payment failed.");
+            },
+          });
+          return;
         }
 
         alert("Booking successful!");

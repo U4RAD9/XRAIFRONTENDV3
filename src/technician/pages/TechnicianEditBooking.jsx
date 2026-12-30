@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import axiosInstance from '../../api/axiosInstance';
 import { ENDPOINTS } from '../../api/endpoints';
+import { openRazorpayBookingCheckout } from '../../utils/razorpayCheckout';
 
 function TechnicianEditBooking() {
   const { id } = useParams();
@@ -172,10 +173,35 @@ function TechnicianEditBooking() {
 
       if (response.data.Success) {
         if (paymentMode === 'ONLINE') {
-          alert("Redirecting to payment page (placeholder)...");
-        } else {
-          alert("Booking successfully updated!");
+          await openRazorpayBookingCheckout({
+            bookingId: bookingData.id,
+            prefill: {
+              name: bookingData?.patient?.patient_name || '',
+              contact: bookingData?.patient?.alternate_mobile_number || '',
+              email: bookingData?.patient?.email || '',
+            },
+            onSuccess: () => {
+              alert("Payment & booking updated successfully!");
+              setShowConsentModal(false);
+              setConsentChecked(false);
+              navigate('/technician/dashboard');
+            },
+            onPending: () => {
+              alert(`Payment submitted for Booking #${bookingData.id}. Status will turn Paid automatically once Razorpay confirms.`);
+              setShowConsentModal(false);
+              setConsentChecked(false);
+              navigate('/technician/dashboard');
+            },
+            onDismiss: () => {
+              alert(`Payment cancelled for Booking #${bookingData.id}.`);
+            },
+            onError: (msg) => {
+              alert(msg || "Online payment failed.");
+            },
+          });
+          return;
         }
+        alert("Booking successfully updated!");
         setShowConsentModal(false);
         setConsentChecked(false);
         navigate('/technician/dashboard');

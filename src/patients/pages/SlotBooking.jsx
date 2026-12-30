@@ -5,6 +5,7 @@ import axiosInstance from '../../api/axiosInstance';
 import { ENDPOINTS } from '../../api/endpoints';
 import { showToast } from '../components/ToastNotification';
 import Modal from '../../employee/components/Modal';
+import { openRazorpayBookingCheckout } from '../../utils/razorpayCheckout';
 
 function SlotBooking() {
   const [viewMode, setViewMode] = useState('table');
@@ -242,14 +243,7 @@ function SlotBooking() {
   };
 
   const handleCheckoutSubmit = async () => {
-    if (paymentMode === 'ONLINE') {
-      showToast("Redirecting to payment page...", "info");
-      setShowConsentModal(false);
-      setConsentChecked(false);
-      return;
-    }
-
-    // Pay At Home logic
+    // Save/Update booking first (Online starts as Pending until Razorpay completes)
     try {
       const payload = {
         patient_id: selectedPatientForBooking.id || selectedPatientForBooking.patient_id,
@@ -258,7 +252,7 @@ function SlotBooking() {
         date: visitDate,
         address: bookingAddress,
         payment_method: paymentMode,
-        payment_status: 'Unpaid',
+        payment_status: paymentMode === 'ONLINE' ? 'Pending' : 'Unpaid',
         consent_given: consentChecked,
         gross_amount: calculateSubtotal(),
         amount: getNetTotal(),
@@ -279,6 +273,7 @@ function SlotBooking() {
         : await axiosInstance.post(ENDPOINTS.SAVE_BOOKING, payload);
       if (response.data.Success === true) {
         const bookingId = response.data.BookingID;
+        if (bookingId) setCurrentBookingId(bookingId);
         
         if (prescriptionFiles.length > 0 && bookingId) {
           for (const item of prescriptionFiles) {
@@ -298,6 +293,36 @@ function SlotBooking() {
           await axiosInstance.post(`${ENDPOINTS.UPLOAD_IMAGE}/${bookingId}`, imgFormData, {
             headers: { 'Content-Type': 'multipart/form-data' }
           }).catch(err => console.error("Error uploading image:", err));
+        }
+
+        if (paymentMode === 'ONLINE') {
+          await openRazorpayBookingCheckout({
+            bookingId,
+            prefill: {
+              name: selectedPatientForBooking?.patient_name || sessionStorage.getItem('FullName') || '',
+              contact: selectedPatientForBooking?.alternate_mobile_number || sessionStorage.getItem('MobileNumber') || '',
+              email: selectedPatientForBooking?.email || '',
+            },
+            onSuccess: () => {
+              showToast("Payment & booking successful!", "success");
+              setShowConsentModal(false);
+              setConsentChecked(false);
+              navigate('/patient/dashboard');
+            },
+            onPending: () => {
+              showToast(`Payment submitted for Booking #${bookingId}. Status will turn Paid automatically once Razorpay confirms.`, "info");
+              setShowConsentModal(false);
+              setConsentChecked(false);
+              navigate('/patient/dashboard');
+            },
+            onDismiss: () => {
+              showToast(`Payment cancelled. Booking #${bookingId} is saved as Pending — you can retry payment anytime.`, "warning");
+            },
+            onError: (msg) => {
+              showToast(msg || "Online payment failed.", "error");
+            },
+          });
+          return;
         }
 
         showToast("Booking successful!", "success");

@@ -10,6 +10,8 @@ import Pagination from '../../components/Pagination';
 
 import TechnicianBookingCard from '../components/TechnicianBookingCard';
 
+import { openRazorpayBookingCheckout } from '../../utils/razorpayCheckout';
+
 // Native Capacitor bridge helpers (bypasses direct @capacitor/core import so web bundle never fails)
 const isNativePlatform = () => {
   return typeof window !== 'undefined' 
@@ -354,6 +356,30 @@ function TechnicianDashboard() {
 
     }
 
+  };
+
+  const handlePayOnline = async (booking) => {
+    await openRazorpayBookingCheckout({
+      bookingId: booking.id,
+      prefill: {
+        name: booking.patientName && booking.patientName !== 'N/A' ? booking.patientName : '',
+        contact: booking.phoneNo && booking.phoneNo !== 'N/A' ? booking.phoneNo : '',
+      },
+      onSuccess: () => {
+        alert('Online payment completed successfully!');
+        fetchTechnicianData();
+      },
+      onPending: () => {
+        alert(`Payment submitted for Booking #${booking.id}. Status will update to Paid/Collected once Razorpay webhook confirms.`);
+        fetchTechnicianData();
+      },
+      onDismiss: () => {
+        // User closed Razorpay modal before completing payment
+      },
+      onError: (msg) => {
+        alert(msg || 'Failed to complete online payment');
+      },
+    });
   };
 
   const fetchTechnicianData = async () => {
@@ -751,17 +777,33 @@ function TechnicianDashboard() {
 
                       {booking.paymentStatus !== 'Paid' ? (
 
-                        <button
+                        <div className="flex flex-col sm:flex-row gap-1.5">
 
-                          onClick={() => handleUpdatePaymentStatus(booking.id)}
+                          <button
 
-                          className="bg-[#00acc1] hover:bg-[#0097a7] text-white px-4 py-2 rounded font-bold text-xs transition-colors shadow-sm w-full text-center"
+                            onClick={() => handleUpdatePaymentStatus(booking.id)}
 
-                        >
+                            className="bg-[#00acc1] hover:bg-[#0097a7] text-white px-3 py-2 rounded font-bold text-xs transition-colors shadow-sm flex-1 text-center cursor-pointer whitespace-nowrap"
 
-                          Collect
+                          >
 
-                        </button>
+                            Collect Cash
+
+                          </button>
+
+                          <button
+
+                            onClick={() => handlePayOnline(booking)}
+
+                            className="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded font-bold text-xs transition-colors shadow-sm flex-1 text-center cursor-pointer whitespace-nowrap"
+
+                          >
+
+                            Pay Online
+
+                          </button>
+
+                        </div>
 
                       ) : (
 
@@ -822,6 +864,8 @@ function TechnicianDashboard() {
               onViewFiles={handleViewFiles}
 
               onUpdatePaymentStatus={handleUpdatePaymentStatus}
+
+              onPayOnline={handlePayOnline}
 
               onToggleTrack={() => handleToggleTrack(booking)}
 

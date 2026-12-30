@@ -1,7 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 
-function TechnicianBookingCard({ booking, onUpdateTestStatus, onViewFiles, onUpdatePaymentStatus, onToggleTrack, isActiveTracking }) {
+function TechnicianBookingCard({ booking, onUpdateTestStatus, onViewFiles, onUpdatePaymentStatus, onPayOnline, onToggleTrack, isActiveTracking }) {
   const navigate = useNavigate();
   return (
     <div className="bg-white rounded-xl shadow-sm hover:shadow-md transition-shadow border border-gray-100 flex flex-col h-full overflow-hidden relative">
@@ -82,12 +82,22 @@ function TechnicianBookingCard({ booking, onUpdateTestStatus, onViewFiles, onUpd
         </button>
 
         {booking.paymentStatus !== 'Paid' ? (
-          <button 
-            onClick={() => onUpdatePaymentStatus(booking.id)}
-            className="flex items-center justify-center gap-1.5 py-1.5 px-2 bg-[#00acc1] hover:bg-[#0097a7] text-white rounded font-semibold text-xs transition-colors shadow-sm cursor-pointer"
-          >
-            Collect
-          </button>
+          <div className="flex gap-1.5">
+            <button 
+              onClick={() => onUpdatePaymentStatus(booking.id)}
+              className="flex-1 flex items-center justify-center gap-1 py-1.5 px-2 bg-[#00acc1] hover:bg-[#0097a7] text-white rounded font-semibold text-xs transition-colors shadow-sm cursor-pointer"
+            >
+              Collect Cash
+            </button>
+            {typeof onPayOnline === 'function' && (
+              <button 
+                onClick={() => onPayOnline(booking)}
+                className="flex-1 flex items-center justify-center gap-1 py-1.5 px-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded font-semibold text-xs transition-colors shadow-sm cursor-pointer"
+              >
+                Pay Online
+              </button>
+            )}
+          </div>
         ) : (
           <div className="flex items-center justify-center py-1.5 px-2 bg-green-50 text-green-700 rounded font-bold text-xs border border-green-100">
             Collected
