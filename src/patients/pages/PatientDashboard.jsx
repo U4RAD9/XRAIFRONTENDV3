@@ -69,7 +69,11 @@ function PatientDashboard() {
           params: { user_id: userId }
         });
         if (response.data.Success) {
-          setBookings(response.data.Bookings || []);
+          const normalized = (response.data.Bookings || []).map((b) => ({
+            ...b,
+            service_provider_card: normalizeProviderCard(b.service_provider_card),
+          }));
+          setBookings(normalized);
         }
       } catch (err) {
         console.error("Error fetching bookings:", err);
@@ -181,17 +185,27 @@ function PatientDashboard() {
                       <td className="py-3 px-4 text-left">{booking.location}</td>
                       <td className="py-3 px-4 text-left">
                         {booking.service_provider_card ? (
-                          <div className="flex items-center gap-2">
-                            <span>{booking.technician}</span>
-                            <button
-                              type="button"
-                              onClick={() => handleViewTechnicianCard(booking.service_provider_card)}
-                              className="cursor-pointer inline-flex items-center gap-1 text-xs font-semibold text-[#11A8A4] hover:text-white border border-[#11A8A4] hover:bg-[#11A8A4] px-2 py-0.5 rounded transition-colors"
-                              title="View Technician Card"
-                            >
-                              <i className="fas fa-id-card"></i> Card
-                            </button>
-                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleViewTechnicianCard(booking.service_provider_card)}
+                            className="cursor-pointer inline-flex items-center gap-2.5 group text-left hover:bg-cyan-50/80 pr-2.5 py-0.5 pl-0.5 rounded-full transition-colors"
+                            title="Click to view technician profile"
+                          >
+                            <div className="w-8 h-8 rounded-full overflow-hidden border border-[#11A8A4] bg-gray-100 flex items-center justify-center shrink-0 shadow-xs">
+                              {booking.service_provider_card.image ? (
+                                <img
+                                  src={booking.service_provider_card.image}
+                                  alt={booking.technician}
+                                  className="w-full h-full object-cover"
+                                />
+                              ) : (
+                                <i className="fas fa-user text-gray-400 text-xs"></i>
+                              )}
+                            </div>
+                            <span className="font-medium text-gray-800 group-hover:text-[#008ba3] group-hover:underline">
+                              {booking.technician}
+                            </span>
+                          </button>
                         ) : (
                           booking.technician
                         )}
@@ -372,9 +386,24 @@ function PatientDashboard() {
                     <input readOnly value={selectedBooking.slot} className="w-full px-3 py-2 border rounded-lg bg-gray-50" type="text" />
                   </div>
                   <div className="md:col-span-2 flex items-center justify-between bg-cyan-50/70 border border-cyan-200 rounded-lg px-4 py-3">
-                    <div>
-                      <span className="block text-xs font-semibold text-gray-500 uppercase">Assigned Technician</span>
-                      <span className="text-sm font-bold text-[#233560]">{selectedBooking.technician}</span>
+                    <div className="flex items-center gap-3">
+                      {selectedBooking.service_provider_card && (
+                        <div className="w-10 h-10 rounded-full overflow-hidden border-2 border-[#11A8A4] bg-white flex items-center justify-center shrink-0">
+                          {selectedBooking.service_provider_card.image ? (
+                            <img
+                              src={selectedBooking.service_provider_card.image}
+                              alt={selectedBooking.technician}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <i className="fas fa-user text-gray-400 text-sm"></i>
+                          )}
+                        </div>
+                      )}
+                      <div>
+                        <span className="block text-xs font-semibold text-gray-500 uppercase">Assigned Technician</span>
+                        <span className="text-sm font-bold text-[#233560]">{selectedBooking.technician}</span>
+                      </div>
                     </div>
                     {selectedBooking.service_provider_card && (
                       <button
@@ -382,7 +411,7 @@ function PatientDashboard() {
                         onClick={() => handleViewTechnicianCard(selectedBooking.service_provider_card)}
                         className="cursor-pointer bg-[#11A8A4] hover:bg-[#008ba3] text-white text-xs font-bold px-3.5 py-2 rounded-lg transition-colors inline-flex items-center gap-1.5"
                       >
-                        <i className="fas fa-id-card"></i> View Technician Card
+                        <i className="fas fa-user-check"></i> View Profile
                       </button>
                     )}
                   </div>

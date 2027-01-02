@@ -14,17 +14,31 @@ function DashboardCards({ bookings, onViewDetails, onViewReports, onTrack, onVie
             <p className="text-sm text-gray-600 mb-1"><i className="fas fa-calendar-alt w-5 text-center text-[#11A8A4]"></i> {booking.Date}</p>
             <p className="text-sm text-gray-600 mb-1"><i className="fas fa-map-marker-alt w-5 text-center text-[#11A8A4]"></i> {booking.location}</p>
             <p className="text-sm text-gray-600 mb-1"><i className="fas fa-clock w-5 text-center text-[#11A8A4]"></i> {booking.slot}</p>
-            <div className="text-sm text-gray-600 mb-1 flex items-center justify-between gap-2">
-              <span className="truncate"><i className="fas fa-user-md w-5 text-center text-[#11A8A4]"></i> {booking.technician}</span>
-              {booking.service_provider_card && onViewTechnician && (
+            <div className="text-sm text-gray-600 mb-1 flex items-center">
+              {booking.service_provider_card && onViewTechnician ? (
                 <button
                   type="button"
                   onClick={() => onViewTechnician(booking.service_provider_card)}
-                  className="cursor-pointer shrink-0 text-xs font-semibold text-[#11A8A4] hover:text-white border border-[#11A8A4] hover:bg-[#11A8A4] px-2 py-0.5 rounded transition-colors inline-flex items-center gap-1"
-                  title="View Technician Card"
+                  className="cursor-pointer inline-flex items-center gap-2 group text-left hover:text-[#008ba3]"
+                  title="Click to view technician profile"
                 >
-                  <i className="fas fa-id-card"></i> Card
+                  <div className="w-6 h-6 rounded-full overflow-hidden border border-[#11A8A4] bg-gray-100 flex items-center justify-center shrink-0">
+                    {booking.service_provider_card.image ? (
+                      <img
+                        src={booking.service_provider_card.image}
+                        alt={booking.technician}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <i className="fas fa-user text-gray-400 text-[10px]"></i>
+                    )}
+                  </div>
+                  <span className="truncate font-medium text-gray-800 group-hover:text-[#008ba3] group-hover:underline">
+                    {booking.technician}
+                  </span>
                 </button>
+              ) : (
+                <span className="truncate"><i className="fas fa-user-md w-5 text-center text-[#11A8A4]"></i> {booking.technician}</span>
               )}
             </div>
             <div className="text-sm text-gray-600 mb-3 flex items-start">
