@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Outlet, useNavigate } from 'react-router-dom';
 import AdminSidebar from './AdminSidebar';
 import { useVerifiedRole, clearAuthSession } from '../../hooks/useVerifiedRole';
+import WalletHeaderBadge from '../../components/WalletHeaderBadge';
 
 function AdminLayout() {
   const navigate = useNavigate();
@@ -41,9 +42,12 @@ function AdminLayout() {
             </button>
             <h1 className="text-xl md:text-2xl font-bold text-gray-800">Operations Dashboard</h1>
           </div>
-          <button onClick={handleLogout} className="text-gray-500 hover:text-red-500 font-semibold flex items-center transition-colors">
-            <i className="fas fa-sign-out-alt mr-2"></i> Logout
-          </button>
+          <div className="flex items-center gap-3 md:gap-4">
+            <WalletHeaderBadge to="/admin/wallet" />
+            <button onClick={handleLogout} className="text-gray-500 hover:text-red-500 font-semibold flex items-center transition-colors">
+              <i className="fas fa-sign-out-alt mr-2"></i> Logout
+            </button>
+          </div>
         </header>
 
         <main className="flex-1 p-3 md:p-6 overflow-y-auto">

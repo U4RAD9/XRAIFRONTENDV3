@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import PatientCard from '../../employee/components/PatientCard';
 import axiosInstance from '../../api/axiosInstance';
 import { ENDPOINTS } from '../../api/endpoints';
@@ -11,12 +11,17 @@ function SlotBooking() {
   const [viewMode, setViewMode] = useState('table');
   const [searchQuery, setSearchQuery] = useState('');
   const [showAddPatientModal, setShowAddPatientModal] = useState(false);
+  const [isOnboardingAdd, setIsOnboardingAdd] = useState(false);
+  const [editingStarterPatientId, setEditingStarterPatientId] = useState(null);
+  const [onboardingPassword, setOnboardingPassword] = useState('');
+  const [onboardingConfirmPassword, setOnboardingConfirmPassword] = useState('');
   const [selectedPatientForBooking, setSelectedPatientForBooking] = useState(null);
   const [newPatient, setNewPatient] = useState({
-    name: '', age: '', weight: '', gender: '', height: '', bp: '', address: '', pin: '', email: '', alternateMobile: '', comment: ''
+    name: '', mobileNumber: '', age: '', weight: '', gender: '', height: '', bp: '', address: '', pin: '', email: '', alternateMobile: '', comment: ''
   });
 
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [selectedLocation, setSelectedLocation] = useState('');
   const [selectedSlot, setSelectedSlot] = useState('');
@@ -66,13 +71,43 @@ function SlotBooking() {
         setApiSlots(getArrayData(slotsRes).filter(x => x.is_active !== false));
         setApiServiceGroups(getArrayData(groupsRes).filter(x => x.is_active !== false));
         setAllApiServices(getArrayData(servicesRes).filter(x => x.is_active !== false));
-        setPatients(getArrayData(patientsRes));
+        const loadedPatients = getArrayData(patientsRes);
+        setPatients(loadedPatients);
         const userType = sessionStorage.getItem('UserType') || '';
         setApiOffers(getArrayData(offersRes).filter(x => {
           if (x.is_active === false) return false;
           if (!x.user_type_name) return true;
           return x.user_type_name.toLowerCase().includes(userType.toLowerCase());
         }));
+
+        if (location.state?.openAddPatient) {
+          const starter = loadedPatients.find((p) => {
+            if (location.state?.starterPatientId && String(p.patient_id) === String(location.state.starterPatientId)) {
+              return true;
+            }
+            return !p.age && !p.gender && !p.pin;
+          });
+          setEditingStarterPatientId(starter ? starter.patient_id : null);
+          setIsOnboardingAdd(Boolean(location.state?.fromSignup));
+          setNewPatient({
+            name: starter?.patient_name || location.state?.signupName || sessionStorage.getItem('FullName') || '',
+            mobileNumber: location.state?.signupMobile || sessionStorage.getItem('MobileNumber') || starter?.mobile_number || starter?.alternate_mobile_number || '',
+            age: starter?.age || '',
+            weight: starter?.weight || '',
+            gender: starter?.gender || '',
+            height: '',
+            bp: '',
+            address: starter?.address || '',
+            pin: starter?.pin || '',
+            email: starter?.email || '',
+            alternateMobile: '',
+            comment: starter?.comment || '',
+          });
+          setOnboardingPassword('');
+          setOnboardingConfirmPassword('');
+          setShowAddPatientModal(true);
+          navigate(location.pathname, { replace: true, state: {} });
+        }
       } catch (err) {
         console.error('Error fetching master data:', err);
       }
@@ -156,9 +191,48 @@ function SlotBooking() {
     }
   };
 
+  const openStandardAddPatientModal = () => {
+    setIsOnboardingAdd(false);
+    setEditingStarterPatientId(null);
+    setOnboardingPassword('');
+    setOnboardingConfirmPassword('');
+    setNewPatient({
+      name: '',
+      mobileNumber: sessionStorage.getItem('MobileNumber') || '',
+      age: '',
+      weight: '',
+      gender: '',
+      height: '',
+      bp: '',
+      address: '',
+      pin: '',
+      email: '',
+      alternateMobile: '',
+      comment: '',
+    });
+    setShowAddPatientModal(true);
+  };
+
   const handleAddPatientSubmit = async (e) => {
     e.preventDefault();
+    const pwdTrimmed = onboardingPassword.trim();
+    if (isOnboardingAdd && pwdTrimmed) {
+      if (pwdTrimmed.length < 4) {
+        showToast('Password must be at least 4 characters.', 'error');
+        return;
+      }
+      if (pwdTrimmed !== onboardingConfirmPassword.trim()) {
+        showToast('Password and Confirm Password do not match.', 'error');
+        return;
+      }
+    }
+
     try {
+      if (isOnboardingAdd && pwdTrimmed) {
+        await axiosInstance.post(ENDPOINTS.SET_PASSWORD, { new_password: pwdTrimmed });
+      }
+
+      const primaryMobile = newPatient.mobileNumber?.trim() || sessionStorage.getItem('MobileNumber') || '';
       const payload = {
         user_id: sessionStorage.getItem('UserID'),
         patient_name: newPatient.name,
@@ -170,19 +244,30 @@ function SlotBooking() {
         address: newPatient.address,
         pin: newPatient.pin,
         email: newPatient.email,
-        alternate_mobile_number: newPatient.alternateMobile,
+        alternate_mobile_number: newPatient.alternateMobile?.trim() || primaryMobile,
         comment: newPatient.comment
       };
-      await axiosInstance.post(ENDPOINTS.PATIENTS, payload);
-      showToast('Patient saved!', 'success');
+
+      if (editingStarterPatientId) {
+        await axiosInstance.patch(`${ENDPOINTS.PATIENTS}${editingStarterPatientId}/`, payload);
+      } else {
+        await axiosInstance.post(ENDPOINTS.PATIENTS, payload);
+      }
+
+      showToast(pwdTrimmed ? 'Patient details and password saved!' : 'Patient saved!', 'success');
       setShowAddPatientModal(false);
-      setNewPatient({ name: '', age: '', weight: '', gender: '', height: '', bp: '', address: '', pin: '', email: '', alternateMobile: '', comment: '' });
+      setIsOnboardingAdd(false);
+      setEditingStarterPatientId(null);
+      setOnboardingPassword('');
+      setOnboardingConfirmPassword('');
+      setNewPatient({ name: '', mobileNumber: sessionStorage.getItem('MobileNumber') || '', age: '', weight: '', gender: '', height: '', bp: '', address: '', pin: '', email: '', alternateMobile: '', comment: '' });
       // Refresh list
       const patientsRes = await axiosInstance.get(ENDPOINTS.PATIENTS, { params: { user_id: sessionStorage.getItem('UserID') } });
       setPatients(patientsRes.data?.results || patientsRes.data || []);
     } catch (err) {
       console.error("Error saving patient:", err.response?.data || err);
-      showToast("Failed to save patient: " + JSON.stringify(err.response?.data || err.message), "error");
+      const errMsg = err.response?.data?.Message || JSON.stringify(err.response?.data || err.message);
+      showToast("Failed to save patient: " + errMsg, "error");
     }
   };
 
@@ -899,7 +984,7 @@ function SlotBooking() {
             </button>
           </div>
           <button 
-            onClick={() => setShowAddPatientModal(true)}
+            onClick={openStandardAddPatientModal}
             className="cursor-pointer bg-[#00acc1] hover:bg-[#008ba3] text-white font-semibold py-2 px-3 md:px-4 rounded-lg flex items-center shadow-sm transition-colors text-sm md:text-base whitespace-nowrap"
           >
             <i className="fas fa-plus md:mr-2"></i> <span className="hidden md:inline">Add New Patient</span><span className="md:hidden ml-1 py-0.5">Add</span>
@@ -927,6 +1012,7 @@ function SlotBooking() {
               <thead className="bg-gray-100 text-gray-600 text-xs uppercase tracking-wider">
                 <tr>
                   <th className="py-3 px-4 text-left font-bold border-b border-gray-200">Name</th>
+                  <th className="py-3 px-4 text-center font-bold border-b border-gray-200">Mobile No.</th>
                   <th className="py-3 px-4 text-center font-bold border-b border-gray-200">Age</th>
                   <th className="py-3 px-4 text-center font-bold border-b border-gray-200">Weight</th>
                   {/* <th className="py-3 px-4 text-center font-bold border-b border-gray-200">Height</th> */}
@@ -949,6 +1035,7 @@ function SlotBooking() {
                   filteredPatients.map(p => (
                     <tr key={p.patient_id} className="hover:bg-blue-50 transition-colors duration-150">
                       <td className="py-3 px-4 text-left">{p.patient_name}</td>
+                      <td className="py-3 px-4 text-center">{p.mobile_number || p.alternate_mobile_number}</td>
                       <td className="py-3 px-4 text-center">{p.age}</td>
                       {/* <td className="py-3 px-4 text-center">{p.bp}</td> */}
                       <td className="py-3 px-4 text-center">{p.weight}</td>
@@ -990,8 +1077,12 @@ function SlotBooking() {
       {/* Add Patient Modal */}
       <Modal 
         isOpen={showAddPatientModal} 
-        onClose={() => setShowAddPatientModal(false)}
-        title="Add New Patient"
+        onClose={() => {
+          setShowAddPatientModal(false);
+          setIsOnboardingAdd(false);
+          setEditingStarterPatientId(null);
+        }}
+        title={isOnboardingAdd ? "Complete Patient Details" : "Add New Patient"}
         maxWidth="max-w-4xl"
       >
         <form onSubmit={handleAddPatientSubmit} className="flex flex-col flex-1 overflow-hidden">
@@ -1003,14 +1094,14 @@ function SlotBooking() {
                   <input type="text" required value={newPatient.name} onChange={(e) => setNewPatient({...newPatient, name: e.target.value})} className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:border-[#00acc1]" placeholder="Patient Name" />
                 </div>
                 <div>
-                  <label className="block text-sm font-semibold text-[#1f2937] mb-1">Age <span className="text-red-500">*</span></label>
-                  <input type="number" required value={newPatient.age} onChange={(e) => setNewPatient({...newPatient, age: e.target.value})} className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:border-[#00acc1]" placeholder="Age (Yrs.)" />
+                  <label className="block text-sm font-semibold text-[#1f2937] mb-1">Mobile Number <span className="text-red-500">*</span></label>
+                  <input type="tel" required value={newPatient.mobileNumber} onChange={(e) => setNewPatient({...newPatient, mobileNumber: e.target.value})} className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:border-[#00acc1]" placeholder="Registered Mobile Number" />
                 </div>
 
                 {/* Row 2 */}
                 <div>
-                  <label className="block text-sm font-semibold text-[#1f2937] mb-1">Weight</label>
-                  <input type="text" value={newPatient.weight} onChange={(e) => setNewPatient({...newPatient, weight: e.target.value})} className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:border-[#00acc1]" placeholder="Weight(kgs.)" />
+                  <label className="block text-sm font-semibold text-[#1f2937] mb-1">Age <span className="text-red-500">*</span></label>
+                  <input type="number" required value={newPatient.age} onChange={(e) => setNewPatient({...newPatient, age: e.target.value})} className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:border-[#00acc1]" placeholder="Age (Yrs.)" />
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-[#1f2937] mb-1">Gender <span className="text-red-500">*</span></label>
@@ -1023,17 +1114,14 @@ function SlotBooking() {
                 </div>
 
                 {/* Row 3 */}
-                {/* Row 3 - Height and BP are removed per request */}
-                {/* 
                 <div>
-                  <label className="block text-sm font-semibold text-[#1f2937] mb-1">Height</label>
-                  <input type="text" value={newPatient.height} onChange={(e) => setNewPatient({...newPatient, height: e.target.value})} className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:border-[#00acc1]" placeholder="Height(Cm.)" />
+                  <label className="block text-sm font-semibold text-[#1f2937] mb-1">Weight</label>
+                  <input type="text" value={newPatient.weight} onChange={(e) => setNewPatient({...newPatient, weight: e.target.value})} className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:border-[#00acc1]" placeholder="Weight(kgs.)" />
                 </div>
                 <div>
-                  <label className="block text-sm font-semibold text-[#1f2937] mb-1">BP</label>
-                  <input type="text" value={newPatient.bp} onChange={(e) => setNewPatient({...newPatient, bp: e.target.value})} className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:border-[#00acc1]" placeholder="BP" />
-                </div> 
-                */}
+                  <label className="block text-sm font-semibold text-[#1f2937] mb-1">Pin <span className="text-red-500">*</span></label>
+                  <input type="text" required value={newPatient.pin} onChange={(e) => setNewPatient({...newPatient, pin: e.target.value})} className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:border-[#00acc1]" placeholder="PIN" />
+                </div>
 
                 {/* Row 4 */}
                 <div>
@@ -1041,30 +1129,67 @@ function SlotBooking() {
                   <input type="text" value={newPatient.address} onChange={(e) => setNewPatient({...newPatient, address: e.target.value})} className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:border-[#00acc1]" placeholder="Address" />
                 </div>
                 <div>
-                  <label className="block text-sm font-semibold text-[#1f2937] mb-1">Pin <span className="text-red-500">*</span></label>
-                  <input type="text" required value={newPatient.pin} onChange={(e) => setNewPatient({...newPatient, pin: e.target.value})} className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:border-[#00acc1]" placeholder="PIN" />
-                </div>
-
-                {/* Row 5 */}
-                <div>
                   <label className="block text-sm font-semibold text-[#1f2937] mb-1">Email</label>
                   <input type="email" value={newPatient.email} onChange={(e) => setNewPatient({...newPatient, email: e.target.value})} className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:border-[#00acc1]" placeholder="Email" />
                 </div>
-                <div>
-                  <label className="block text-sm font-semibold text-[#1f2937] mb-1">Alternate mobile number <span className="text-red-500">*</span></label>
-                  <input type="text" required value={newPatient.alternateMobile} onChange={(e) => setNewPatient({...newPatient, alternateMobile: e.target.value})} className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:border-[#00acc1]" placeholder="Alternat Mobile Number" />
+
+                {/* Row 5 */}
+                <div className="md:col-span-2">
+                  <label className="block text-sm font-semibold text-[#1f2937] mb-1">Alternate Mobile Number</label>
+                  <input type="tel" value={newPatient.alternateMobile} onChange={(e) => setNewPatient({...newPatient, alternateMobile: e.target.value})} className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:border-[#00acc1]" placeholder="Alternate Mobile Number (Optional)" />
                 </div>
               </div>
+
+              {isOnboardingAdd && (
+                <div className="mb-4 md:mb-6 p-4 rounded-xl bg-cyan-50/70 border border-cyan-200">
+                  <p className="text-sm font-bold text-[#0f172a] mb-1">
+                    Create Password (Optional — for future password logins)
+                  </p>
+                  <p className="text-xs text-gray-600 mb-3">
+                    Set a password now if you want to log in later without OTP, or leave blank to always log in with OTP.
+                  </p>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-semibold text-[#1f2937] mb-1">New Password</label>
+                      <input
+                        type="password"
+                        value={onboardingPassword}
+                        onChange={(e) => setOnboardingPassword(e.target.value)}
+                        className="w-full border border-gray-300 rounded-lg px-4 py-2 bg-white focus:outline-none focus:border-[#00acc1]"
+                        placeholder="Min 4 characters (Optional)"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-semibold text-[#1f2937] mb-1">Confirm Password</label>
+                      <input
+                        type="password"
+                        value={onboardingConfirmPassword}
+                        onChange={(e) => setOnboardingConfirmPassword(e.target.value)}
+                        className="w-full border border-gray-300 rounded-lg px-4 py-2 bg-white focus:outline-none focus:border-[#00acc1]"
+                        placeholder="Re-enter password"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
 
               {/* Row 6 (Full Width) */}
               <div className="mb-6">
                 <label className="block text-sm font-semibold text-[#1f2937] mb-1">Comment</label>
-                <textarea rows="4" value={newPatient.comment} onChange={(e) => setNewPatient({...newPatient, comment: e.target.value})} className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:border-[#00acc1] resize-none" placeholder="Comments"></textarea>
+                <textarea rows="3" value={newPatient.comment} onChange={(e) => setNewPatient({...newPatient, comment: e.target.value})} className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:border-[#00acc1] resize-none" placeholder="Comments"></textarea>
               </div>
 
           </div>
           <div className="px-4 md:px-6 py-4 md:py-5 border-t border-gray-100 flex justify-end gap-3 md:gap-4 flex-shrink-0 bg-gray-50">
-            <button type="button" onClick={() => setShowAddPatientModal(false)} className="px-4 md:px-6 py-2 border border-gray-300 text-gray-600 font-semibold hover:bg-gray-100 rounded-lg transition-colors cursor-pointer text-sm md:text-base">
+            <button
+              type="button"
+              onClick={() => {
+                setShowAddPatientModal(false);
+                setIsOnboardingAdd(false);
+                setEditingStarterPatientId(null);
+              }}
+              className="px-4 md:px-6 py-2 border border-gray-300 text-gray-600 font-semibold hover:bg-gray-100 rounded-lg transition-colors cursor-pointer text-sm md:text-base"
+            >
               Cancel
             </button>
             <button type="submit" className="px-4 md:px-6 py-2 bg-[#00acc1] hover:bg-[#0097a7] text-white font-semibold rounded-lg shadow transition-colors cursor-pointer text-sm md:text-base">

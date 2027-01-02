@@ -2,6 +2,8 @@ export const ENDPOINTS = {
     // Auth
     CAMPMANAGER_LOGIN: 'https://cbackend.xraidigital.com/api/campmanager/login/',
     LOGIN: '/auth/login',
+    SIGNUP: '/auth/signup',
+    SET_PASSWORD: '/auth/set_password',
     VERIFY_SESSION: '/auth/verify_session',
     SEND_LOGIN_OTP: '/auth/send_login_otp',
     LOGIN_WITH_OTP: '/auth/login_with_otp',
@@ -63,6 +65,7 @@ export const ENDPOINTS = {
     VISIT_TYPE_MASTER: '/visit-type-master/',
     SLOT_MASTER: '/slot-master/',
     USERS: '/users/',
+    SERVICE_PROVIDERS: '/service-providers/',
     PATIENTS: '/patients/',
     DPDP_CONSENTS: '/dpdp-consents/',
     DPDP_MY_CONSENT: '/dpdp-consents/my-consent/',

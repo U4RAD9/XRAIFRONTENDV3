@@ -10,6 +10,11 @@ export const patientNavLinks = [
     name: 'Book'
   },
   {
+    path: '/patient/wallet',
+    icon: 'fas fa-wallet',
+    name: 'Wallet'
+  },
+  {
     path: '/patient/privacy-consent',
     icon: 'fas fa-shield-alt',
     name: 'Privacy & Consent'

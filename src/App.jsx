@@ -26,6 +26,8 @@ import TechnicianEditBooking from './technician/pages/TechnicianEditBooking';
 import About from './pages/About';
 import ContactUs from './pages/ContactUs';
 import Services from './pages/Services';
+// import PublicHealthService from './pages/PublicHealthService';
+// import RuralPoct from './pages/RuralPoct';
 import Partners from './pages/Partners';
 import MediaAndGallery from './pages/MediaAndGallery';
 import TermsAndConditions from './pages/TermsAndConditions';
@@ -49,6 +51,7 @@ import AdminRegistrationTypes from './employee/pages/AdminRegistrationTypes';
 import AdminServiceProviders from './employee/pages/AdminServiceProviders';
 import AdminManageUsers from './employee/pages/AdminManageUsers';
 import AdminPatients from './employee/pages/AdminPatients';
+import AdminContactInquiries from './employee/pages/AdminContactInquiries';
 import ChannelPartnerLayout from './channelPartner/components/ChannelPartnerLayout';
 import ChannelPartnerDashboard from './channelPartner/pages/ChannelPartnerDashboard';
 import ChannelPartnerPackages from './channelPartner/pages/ChannelPartnerPackages';
@@ -64,6 +67,7 @@ import ConsultantAdminManageDoctors from './consultantAdmin/pages/ConsultantAdmi
 import ChannelPartnerAiVital from './channelPartner/pages/ChannelPartnerAiVital';
 import AccountsLayout from './accounts/components/AccountsLayout';
 import AccountsDashboard from './accounts/pages/AccountsDashboard';
+import WalletPage from './components/WalletPage';
 
 // Set up global Axios interceptor for Authentication
 axios.interceptors.request.use((config) => {
@@ -95,6 +99,9 @@ function App() {
             <Route path="about" element={<About />} />
             <Route path="contact-us" element={<ContactUs />} />
             <Route path="services" element={<Services />} />
+            {/* <Route path="services/at-home-retail" element={<Services />} /> */}
+            {/* <Route path="services/public-health-service" element={<PublicHealthService />} /> */}
+            {/* <Route path="services/rural-poct" element={<RuralPoct />} /> */}
             <Route path="partners" element={<Partners />} />
             <Route path="media-and-gallery" element={<MediaAndGallery />} />
             <Route path="terms-and-conditions" element={<TermsAndConditions />} />
@@ -110,6 +117,7 @@ function App() {
           <Route path="/patient" element={<PatientLayout />}>
             <Route path="dashboard" element={<PatientDashboard />} />
             <Route path="book-slot" element={<SlotBooking />} />
+            <Route path="wallet" element={<WalletPage />} />
             <Route path="privacy-consent" element={<PatientPrivacyConsent />} />
           </Route>
 
@@ -118,11 +126,13 @@ function App() {
             <Route path="booking" element={<PartnerBooking />} />
             <Route path="make-booking" element={<PartnerMakeBooking />} />
             <Route path="bookings/edit/:id" element={<PartnerEditBooking />} />
+            <Route path="wallet" element={<WalletPage />} />
           </Route>
 
           <Route path="/technician" element={<TechnicianLayout />}>
             <Route path="dashboard" element={<TechnicianDashboard />} />
             <Route path="edit-booking/:id" element={<TechnicianEditBooking />} />
+            <Route path="wallet" element={<WalletPage />} />
           </Route>
 
           <Route path="/admin" element={<AdminLayout />}>
@@ -142,6 +152,8 @@ function App() {
             <Route path="service-providers" element={<AdminServiceProviders />} />
             <Route path="manage-users" element={<AdminManageUsers />} />
             <Route path="patients" element={<AdminPatients />} />
+            <Route path="contact-inquiries" element={<AdminContactInquiries />} />
+            <Route path="wallet" element={<WalletPage />} />
           </Route>
 
           <Route path="/channel-partner" element={<ChannelPartnerLayout />}>

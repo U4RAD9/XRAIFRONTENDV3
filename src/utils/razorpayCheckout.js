@@ -113,6 +113,65 @@ function createPaymentStatusOverlay() {
   };
 }
 
+export function notifyWalletUpdated(walletBalance) {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(
+    new CustomEvent('xrai-wallet-updated', {
+      detail: { wallet_balance: walletBalance },
+    })
+  );
+}
+
+const buildRazorpayPrefill = (prefill = {}) => ({
+  name: cleanPrefillText(prefill.name || sessionStorage.getItem('FullName')),
+  contact: cleanPrefillContact(prefill.contact || sessionStorage.getItem('MobileNumber')),
+  email: cleanPrefillEmail(prefill.email || sessionStorage.getItem('Email')),
+});
+
+const showPaymentFailedModal = ({ title, errMsg, bookingId, orderId, paymentId, amountRupees, onClose }) => {
+  const failModal = createPaymentStatusOverlay();
+  failModal.render({
+    mode: 'error',
+    title: title || 'Payment Failed',
+    subtitle: errMsg || 'Payment failed. Please try again.',
+    bookingId,
+    orderId,
+    paymentId,
+    amountRupees,
+    buttonText: 'Close',
+    onButtonClick: () => {
+      failModal.close();
+      if (onClose) onClose(errMsg);
+    },
+  });
+};
+
+/**
+ * Polls backend wallet balance endpoint until Razorpay recharge settles SUCCESS or FAILED.
+ */
+async function pollWalletRechargeUntilConfirmed(orderId, maxAttempts = 8, intervalMs = 1200) {
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    try {
+      const balRes = await axiosInstance.get(ENDPOINTS.WALLET_BALANCE);
+      const data = balRes.data || {};
+      const match = (data.recharges || []).find((r) => String(r.order_id) === String(orderId));
+      const recStatus = String(match?.status || '').trim().toUpperCase();
+      if (recStatus === 'SUCCESS') {
+        return { confirmed: true, failed: false, data };
+      }
+      if (recStatus === 'FAILED' || recStatus === 'EXPIRED') {
+        return { confirmed: false, failed: true, data, reason: match?.failure_reason };
+      }
+    } catch (_) {
+      // Continue polling silently until timeout
+    }
+    if (attempt < maxAttempts - 1) {
+      await wait(intervalMs);
+    }
+  }
+  return { confirmed: false, failed: false, data: null };
+}
+
 /**
  * Polls backend booking payment status until Razorpay webhook settles payment_status='Paid'
  * (or 'Failed'), never trusting frontend checkout alone.
@@ -298,11 +357,7 @@ export async function openRazorpayBookingCheckout({
       name: 'XRAi Digital',
       description: `${description} #${bookingId}`,
       order_id: orderData.order_id,
-      prefill: {
-        name: cleanPrefillText(prefill.name || sessionStorage.getItem('FullName')),
-        contact: cleanPrefillContact(prefill.contact || sessionStorage.getItem('MobileNumber')),
-        email: cleanPrefillEmail(prefill.email || sessionStorage.getItem('Email')),
-      },
+      prefill: buildRazorpayPrefill(prefill),
       method: {
         card: true,
         netbanking: true,
@@ -342,20 +397,14 @@ export async function openRazorpayBookingCheckout({
       try {
         await axiosInstance.get(ENDPOINTS.PAYMENT_BOOKING_STATUS(bookingId));
       } catch (_) {}
-      const failModal = createPaymentStatusOverlay();
-      failModal.render({
-        mode: 'error',
+      showPaymentFailedModal({
         title: 'Payment Failed',
-        subtitle: errMsg,
+        errMsg,
         bookingId,
         orderId: failureResp?.error?.metadata?.order_id || orderData.order_id,
         paymentId: failureResp?.error?.metadata?.payment_id,
         amountRupees: orderData.amount_rupees,
-        buttonText: 'Close',
-        onButtonClick: () => {
-          failModal.close();
-          if (onError) onError(errMsg);
-        },
+        onClose: onError,
       });
     });
     rzpInstance.open();
@@ -364,6 +413,231 @@ export async function openRazorpayBookingCheckout({
       err?.response?.data?.Message ||
       err?.response?.data?.error ||
       'Unable to start online payment.';
+    if (onError) onError(msg);
+  }
+}
+
+/**
+ * Creates a backend Razorpay recharge order, opens Razorpay Checkout,
+ * verifies signature & capture status against backend/Razorpay API, and
+ * emits xrai-wallet-updated so header & wallet views update in real time.
+ */
+export async function openRazorpayWalletRechargeCheckout({
+  amountRupees,
+  prefill = {},
+  onSuccess,
+  onPending,
+  onDismiss,
+  onError,
+}) {
+  try {
+    const parsedAmount = Number(amountRupees);
+    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
+      const msg = 'Please enter a valid recharge amount.';
+      if (onError) onError(msg);
+      return;
+    }
+
+    const scriptLoaded = await loadRazorpayScript();
+    if (!scriptLoaded || !window.Razorpay) {
+      const msg = 'Unable to load Razorpay Checkout SDK. Please check your internet connection.';
+      if (onError) onError(msg);
+      return;
+    }
+
+    const orderRes = await axiosInstance.post(ENDPOINTS.WALLET_CREATE_RECHARGE, {
+      amount: parsedAmount,
+    });
+    const orderData = orderRes.data || {};
+    if (!orderData.order_id || !orderData.key) {
+      const msg = orderData.Message || 'Failed to initialize wallet recharge order.';
+      if (onError) onError(msg);
+      return;
+    }
+
+    let settled = false;
+    let rzpInstance = null;
+
+    const handleRechargeResultAsync = async (rzpResponse) => {
+      try {
+        if (rzpInstance && typeof rzpInstance.close === 'function') {
+          rzpInstance.close();
+        }
+      } catch (_) {}
+
+      const statusModal = createPaymentStatusOverlay();
+      statusModal.render({
+        mode: 'loading',
+        title: 'Confirming Wallet Recharge...',
+        subtitle: 'Verifying payment with Razorpay. Please do not close or refresh.',
+        orderId: rzpResponse.razorpay_order_id,
+        paymentId: rzpResponse.razorpay_payment_id,
+        amountRupees: orderData.amount_rupees,
+      });
+
+      try {
+        const verifyRes = await axiosInstance.post(ENDPOINTS.WALLET_VERIFY_RECHARGE, {
+          razorpay_order_id: rzpResponse.razorpay_order_id,
+          razorpay_payment_id: rzpResponse.razorpay_payment_id,
+          razorpay_signature: rzpResponse.razorpay_signature,
+        });
+
+        if (!(verifyRes.data?.Success === true)) {
+          const msg = verifyRes.data?.Message || 'Wallet recharge verification failed.';
+          statusModal.render({
+            mode: 'error',
+            title: 'Verification Failed',
+            subtitle: msg,
+            orderId: rzpResponse.razorpay_order_id,
+            buttonText: 'Close',
+            onButtonClick: () => {
+              statusModal.close();
+              if (onError) onError(msg);
+            },
+          });
+          return;
+        }
+
+        const alreadyCredited =
+          verifyRes.data?.verified === true ||
+          String(verifyRes.data?.status || '').trim().toUpperCase() === 'SUCCESS';
+        const finalResult = alreadyCredited
+          ? { confirmed: true, failed: false, data: verifyRes.data }
+          : await pollWalletRechargeUntilConfirmed(rzpResponse.razorpay_order_id);
+
+        if (finalResult.confirmed) {
+          const newBal = finalResult.data?.wallet_balance;
+          notifyWalletUpdated(newBal);
+          statusModal.render({
+            mode: 'success',
+            title: 'Wallet Recharged!',
+            subtitle:
+              newBal !== undefined
+                ? `Updated Wallet Balance: ₹${Number(newBal).toFixed(2)}`
+                : 'Money added to your wallet.',
+            orderId: rzpResponse.razorpay_order_id,
+            paymentId: rzpResponse.razorpay_payment_id,
+            amountRupees: orderData.amount_rupees,
+            buttonText: 'Done',
+            onButtonClick: () => {
+              statusModal.close();
+              if (onSuccess) onSuccess(finalResult.data);
+            },
+          });
+          setTimeout(() => {
+            if (document.getElementById('xrai-razorpay-status-overlay')) {
+              statusModal.close();
+              if (onSuccess) onSuccess(finalResult.data);
+            }
+          }, 1800);
+        } else if (finalResult.failed) {
+          notifyWalletUpdated();
+          statusModal.render({
+            mode: 'error',
+            title: 'Recharge Failed',
+            subtitle: finalResult.reason || 'Razorpay reported this recharge as failed.',
+            orderId: rzpResponse.razorpay_order_id,
+            buttonText: 'Close',
+            onButtonClick: () => {
+              statusModal.close();
+              if (onError) onError(finalResult.reason || 'Wallet recharge failed.');
+            },
+          });
+        } else {
+          notifyWalletUpdated();
+          statusModal.render({
+            mode: 'pending',
+            title: 'Recharge Processing',
+            subtitle: 'Payment signature verified. Your wallet balance will update automatically once Razorpay confirms capture.',
+            orderId: rzpResponse.razorpay_order_id,
+            paymentId: rzpResponse.razorpay_payment_id,
+            amountRupees: orderData.amount_rupees,
+            buttonText: 'OK',
+            onButtonClick: () => {
+              statusModal.close();
+              if (onPending) onPending(rzpResponse.razorpay_order_id);
+            },
+          });
+        }
+      } catch (verifyErr) {
+        const msg = verifyErr?.response?.data?.Message || 'Error verifying wallet recharge.';
+        statusModal.render({
+          mode: 'error',
+          title: 'Verification Error',
+          subtitle: msg,
+          orderId: rzpResponse.razorpay_order_id,
+          buttonText: 'Close',
+          onButtonClick: () => {
+            statusModal.close();
+            if (onError) onError(msg);
+          },
+        });
+      }
+    };
+
+    const options = {
+      key: orderData.key,
+      amount: orderData.amount,
+      currency: orderData.currency || 'INR',
+      name: 'XRAi Digital',
+      description: `Wallet Recharge (₹${orderData.amount_rupees})`,
+      order_id: orderData.order_id,
+      prefill: buildRazorpayPrefill(prefill),
+      method: {
+        card: true,
+        netbanking: true,
+        upi: true,
+        wallet: true,
+      },
+      notes: {
+        purpose: 'RECHARGE',
+        recharge_id: String(orderData.recharge_id || ''),
+      },
+      theme: {
+        color: '#00acc1',
+      },
+      handler: async function (rzpResponse) {
+        settled = true;
+        await handleRechargeResultAsync(rzpResponse);
+      },
+      modal: {
+        ondismiss: () => {
+          if (!settled && onDismiss) {
+            onDismiss(orderData.order_id);
+          }
+        },
+      },
+    };
+
+    rzpInstance = new window.Razorpay(options);
+    rzpInstance.on('payment.failed', async (failureResp) => {
+      settled = true;
+      try {
+        if (typeof rzpInstance.close === 'function') rzpInstance.close();
+      } catch (_) {}
+      const errMsg =
+        failureResp?.error?.description ||
+        failureResp?.error?.reason ||
+        'Wallet recharge failed. Please try again.';
+      try {
+        await axiosInstance.get(ENDPOINTS.WALLET_BALANCE);
+      } catch (_) {}
+      notifyWalletUpdated();
+      showPaymentFailedModal({
+        title: 'Recharge Failed',
+        errMsg,
+        orderId: failureResp?.error?.metadata?.order_id || orderData.order_id,
+        paymentId: failureResp?.error?.metadata?.payment_id,
+        amountRupees: orderData.amount_rupees,
+        onClose: onError,
+      });
+    });
+    rzpInstance.open();
+  } catch (err) {
+    const msg =
+      err?.response?.data?.Message ||
+      err?.response?.data?.error ||
+      'Unable to start wallet recharge.';
     if (onError) onError(msg);
   }
 }

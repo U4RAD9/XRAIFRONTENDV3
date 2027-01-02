@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Outlet, useNavigate } from 'react-router-dom';
 import PatientSidebar from './PatientSidebar';
 import { useVerifiedRole, clearAuthSession } from '../../hooks/useVerifiedRole';
+import WalletHeaderBadge from '../../components/WalletHeaderBadge';
 
 function PatientLayout() {
   const navigate = useNavigate();
@@ -36,20 +37,26 @@ function PatientLayout() {
           {/* Desktop Header */}
           <div className="hidden md:flex justify-between items-center w-full">
             <h1 className="text-xl font-bold text-gray-800">Welcome {userName}</h1>
-            <button onClick={handleLogout} className="text-gray-500 hover:text-red-500 font-semibold flex items-center transition-colors">
-              <i className="fas fa-sign-out-alt mr-2"></i> Logout
-            </button>
+            <div className="flex items-center gap-4">
+              <WalletHeaderBadge to="/patient/wallet" />
+              <button onClick={handleLogout} className="text-gray-500 hover:text-red-500 font-semibold flex items-center transition-colors">
+                <i className="fas fa-sign-out-alt mr-2"></i> Logout
+              </button>
+            </div>
           </div>
           
           {/* Mobile Header */}
-          <div className="flex md:hidden justify-between items-center w-full">
+          <div className="flex md:hidden justify-between items-center w-full gap-2">
             <div className="text-gray-800 leading-tight">
               Welcome <br />
               <span className="text-[#11A8A4] font-bold">{userName}</span>
             </div>
-            <button onClick={() => setIsSidebarOpen(true)} className="text-gray-800 focus:outline-none">
-               <i className="fas fa-bars text-2xl"></i>
-            </button>
+            <div className="flex items-center gap-3">
+              <WalletHeaderBadge to="/patient/wallet" />
+              <button onClick={() => setIsSidebarOpen(true)} className="text-gray-800 focus:outline-none">
+                 <i className="fas fa-bars text-2xl"></i>
+              </button>
+            </div>
           </div>
         </header>
 

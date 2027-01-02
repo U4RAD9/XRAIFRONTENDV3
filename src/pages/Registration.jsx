@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import axiosInstance from '../api/axiosInstance';
+import { ENDPOINTS } from '../api/endpoints';
 import ConsentNoticeModal from '../components/ConsentNoticeModal';
 
 function Registration() {
@@ -101,11 +102,35 @@ function Registration() {
             timestamp: consentRecord?.timestamp || new Date().toISOString()
           }
         };
-        const signupRes = await axiosInstance.post('/auth/signup', signupPayload);
+        const signupRes = await axiosInstance.post(ENDPOINTS.SIGNUP, signupPayload);
 
         if (signupRes.data?.Success === true) {
-          alert("Registration successful! Please login with OTP.");
-          navigate('/login', { replace: true });
+          if (signupRes.data?.Token) {
+            sessionStorage.setItem('Token', signupRes.data.Token);
+            sessionStorage.setItem('UserName', signupRes.data.UserName || mobileClean);
+            sessionStorage.setItem('FullName', signupRes.data.FullName || formData.FullName.trim());
+            sessionStorage.setItem('UserType', signupRes.data.UserType || 'Patient');
+            sessionStorage.setItem('UserID', String(signupRes.data.UserID || ''));
+            sessionStorage.setItem('Age', signupRes.data.Age || '');
+            sessionStorage.setItem('Gender', signupRes.data.Gender || '');
+            sessionStorage.setItem('MobileNumber', signupRes.data.MobileNumber || mobileClean);
+            localStorage.removeItem('Token');
+            localStorage.removeItem('UserType');
+
+            navigate('/patient/book-slot', {
+              replace: true,
+              state: {
+                openAddPatient: true,
+                fromSignup: true,
+                starterPatientId: signupRes.data.StarterPatientID || null,
+                signupName: signupRes.data.FullName || formData.FullName.trim(),
+                signupMobile: signupRes.data.MobileNumber || mobileClean,
+              },
+            });
+          } else {
+            alert("Registration successful! Please login with OTP.");
+            navigate('/login', { replace: true });
+          }
         } else {
           alert(signupRes.data?.Message || "Registration failed.");
         }

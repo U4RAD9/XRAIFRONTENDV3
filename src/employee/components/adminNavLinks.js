@@ -25,6 +25,11 @@ export const adminNavLinks = [
     name: 'Booking Report'
   },
   {
+    path: '/admin/contact-inquiries',
+    icon: 'fas fa-envelope-open-text',
+    name: 'Contact Inquiries'
+  },
+  {
     path: '/admin/slot-master',
     icon: 'fas fa-calendar-alt',
     name: 'Slots'
@@ -73,5 +78,10 @@ export const adminNavLinks = [
     path: '/admin/locations',
     icon: 'fas fa-map-marker-alt',
     name: 'Locations'
+  },
+  {
+    path: '/admin/wallet',
+    icon: 'fas fa-wallet',
+    name: 'My Wallet'
   }
 ];

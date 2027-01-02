@@ -8,5 +8,10 @@ export const partnerNavLinks = [
     path: '/partner/booking',
     icon: 'fas fa-calendar-alt',
     name: 'Booking'
+  },
+  {
+    path: '/partner/wallet',
+    icon: 'fas fa-wallet',
+    name: 'Wallet'
   }
 ];

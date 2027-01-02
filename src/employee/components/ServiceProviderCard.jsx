@@ -45,13 +45,13 @@ const ServiceProviderCard = ({ provider, onView, onEdit, onDelete, onToggleStatu
         </div>
         
         <div className="flex gap-2">
-          <button onClick={() => onView(provider)} className="text-[#11A8A4] hover:text-[#008ba3] p-1 transition-colors" title="View Profile">
+          <button onClick={() => onView(provider)} className="cursor-pointer text-[#11A8A4] hover:text-[#008ba3] p-1 transition-colors" title="View Profile">
             <i className="fas fa-eye"></i>
           </button>
-          <button onClick={() => onEdit(provider)} className="text-blue-500 hover:text-blue-700 p-1 transition-colors" title="Edit">
+          <button onClick={() => onEdit(provider)} className="cursor-pointer text-blue-500 hover:text-blue-700 p-1 transition-colors" title="Edit">
             <i className="fas fa-edit"></i>
           </button>
-          <button onClick={() => onDelete(provider.id)} className="text-red-500 hover:text-red-700 p-1 transition-colors" title="Delete">
+          <button onClick={() => onDelete(provider.id)} className="cursor-pointer text-red-500 hover:text-red-700 p-1 transition-colors" title="Delete">
             <i className="fas fa-trash-alt"></i>
           </button>
         </div>
