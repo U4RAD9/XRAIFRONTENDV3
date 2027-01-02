@@ -1,6 +1,6 @@
 import React from 'react';
 
-function DashboardCards({ bookings, onViewDetails, onViewReports, onTrack }) {
+function DashboardCards({ bookings, onViewDetails, onViewReports, onTrack, onViewTechnician }) {
   if (bookings.length === 0) {
     return <div className="text-center py-8 text-gray-500">No bookings found</div>;
   }
@@ -14,7 +14,19 @@ function DashboardCards({ bookings, onViewDetails, onViewReports, onTrack }) {
             <p className="text-sm text-gray-600 mb-1"><i className="fas fa-calendar-alt w-5 text-center text-[#11A8A4]"></i> {booking.Date}</p>
             <p className="text-sm text-gray-600 mb-1"><i className="fas fa-map-marker-alt w-5 text-center text-[#11A8A4]"></i> {booking.location}</p>
             <p className="text-sm text-gray-600 mb-1"><i className="fas fa-clock w-5 text-center text-[#11A8A4]"></i> {booking.slot}</p>
-            <p className="text-sm text-gray-600 mb-1"><i className="fas fa-user-md w-5 text-center text-[#11A8A4]"></i> {booking.technician}</p>
+            <div className="text-sm text-gray-600 mb-1 flex items-center justify-between gap-2">
+              <span className="truncate"><i className="fas fa-user-md w-5 text-center text-[#11A8A4]"></i> {booking.technician}</span>
+              {booking.service_provider_card && onViewTechnician && (
+                <button
+                  type="button"
+                  onClick={() => onViewTechnician(booking.service_provider_card)}
+                  className="cursor-pointer shrink-0 text-xs font-semibold text-[#11A8A4] hover:text-white border border-[#11A8A4] hover:bg-[#11A8A4] px-2 py-0.5 rounded transition-colors inline-flex items-center gap-1"
+                  title="View Technician Card"
+                >
+                  <i className="fas fa-id-card"></i> Card
+                </button>
+              )}
+            </div>
             <div className="text-sm text-gray-600 mb-3 flex items-start">
               <i className="fas fa-stethoscope w-5 mt-1 text-center text-[#11A8A4]"></i> 
               <span className="flex-1 truncate" title={booking.services}>

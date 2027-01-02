@@ -4,8 +4,19 @@ import axiosInstance from '../../api/axiosInstance';
 import { ENDPOINTS } from '../../api/endpoints';
 import Pagination from '../../components/Pagination';
 import BookingMapTracking from '../../components/BookingMapTracking';
+import ServiceProviderProfile from '../../employee/components/ServiceProviderProfile';
 
+const apiOrigin = String(axiosInstance.defaults.baseURL || '').replace(/\/api\/?$/, '');
 const mediaBaseURL = axiosInstance.defaults.baseURL.replace('/api', '/media');
+
+const normalizeProviderCard = (card) => {
+  if (!card) return null;
+  const rawImg = card.image_url || card.image || '';
+  const resolvedImg = rawImg && !/^https?:\/\//i.test(rawImg) && !rawImg.startsWith('blob:')
+    ? `${apiOrigin}${rawImg.startsWith('/') ? '' : '/'}${rawImg}`
+    : rawImg;
+  return { ...card, image: resolvedImg };
+};
 
 function PatientDashboard() {
   const [selectedBooking, setSelectedBooking] = useState(null);
@@ -20,6 +31,12 @@ function PatientDashboard() {
 
   const [showReportsModal, setShowReportsModal] = useState(false);
   const [selectedReports, setSelectedReports] = useState([]);
+  const [selectedTechnicianCard, setSelectedTechnicianCard] = useState(null);
+
+  const handleViewTechnicianCard = (card) => {
+    if (!card) return;
+    setSelectedTechnicianCard(normalizeProviderCard(card));
+  };
 
   const handleDownload = async (fileUrl, fileName) => {
     try {
@@ -125,6 +142,7 @@ function PatientDashboard() {
             setShowReportsModal(true);
           }}
           onTrack={handleTrack}
+          onViewTechnician={handleViewTechnicianCard}
         />
       </div>
 
@@ -161,7 +179,23 @@ function PatientDashboard() {
                       <td className="py-3 px-4 text-left">{booking.Date}</td>
                       <td className="py-3 px-4 text-left whitespace-nowrap">{booking.slot}</td>
                       <td className="py-3 px-4 text-left">{booking.location}</td>
-                      <td className="py-3 px-4 text-left">{booking.technician}</td>
+                      <td className="py-3 px-4 text-left">
+                        {booking.service_provider_card ? (
+                          <div className="flex items-center gap-2">
+                            <span>{booking.technician}</span>
+                            <button
+                              type="button"
+                              onClick={() => handleViewTechnicianCard(booking.service_provider_card)}
+                              className="cursor-pointer inline-flex items-center gap-1 text-xs font-semibold text-[#11A8A4] hover:text-white border border-[#11A8A4] hover:bg-[#11A8A4] px-2 py-0.5 rounded transition-colors"
+                              title="View Technician Card"
+                            >
+                              <i className="fas fa-id-card"></i> Card
+                            </button>
+                          </div>
+                        ) : (
+                          booking.technician
+                        )}
+                      </td>
                       <td className="py-3 px-4 text-left text-gray-700 font-medium">₹{booking.Amount}</td>
                       <td className="py-3 px-4 text-left font-semibold text-[#11A8A4]">{booking.paymentStatus}</td>
                       <td className="py-3 px-4 text-center">
@@ -216,6 +250,7 @@ function PatientDashboard() {
               setShowReportsModal(true);
             }} 
             onTrack={handleTrack}
+            onViewTechnician={handleViewTechnicianCard}
           />
         )}
       </div>
@@ -336,6 +371,21 @@ function PatientDashboard() {
                     <label className="block text-gray-700 text-sm font-bold mb-2">Slot</label>
                     <input readOnly value={selectedBooking.slot} className="w-full px-3 py-2 border rounded-lg bg-gray-50" type="text" />
                   </div>
+                  <div className="md:col-span-2 flex items-center justify-between bg-cyan-50/70 border border-cyan-200 rounded-lg px-4 py-3">
+                    <div>
+                      <span className="block text-xs font-semibold text-gray-500 uppercase">Assigned Technician</span>
+                      <span className="text-sm font-bold text-[#233560]">{selectedBooking.technician}</span>
+                    </div>
+                    {selectedBooking.service_provider_card && (
+                      <button
+                        type="button"
+                        onClick={() => handleViewTechnicianCard(selectedBooking.service_provider_card)}
+                        className="cursor-pointer bg-[#11A8A4] hover:bg-[#008ba3] text-white text-xs font-bold px-3.5 py-2 rounded-lg transition-colors inline-flex items-center gap-1.5"
+                      >
+                        <i className="fas fa-id-card"></i> View Technician Card
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
 
@@ -399,6 +449,14 @@ function PatientDashboard() {
         <BookingMapTracking 
           bookingId={trackingBookingId} 
           onClose={() => setShowTrackingModal(false)} 
+        />
+      )}
+
+      {/* Assigned Technician Card Modal */}
+      {selectedTechnicianCard && (
+        <ServiceProviderProfile
+          provider={selectedTechnicianCard}
+          onClose={() => setSelectedTechnicianCard(null)}
         />
       )}
 
